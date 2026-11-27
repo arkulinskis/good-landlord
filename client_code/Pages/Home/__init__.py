@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import HomeTemplate
-from ... import gl, router, state
+from ... import gl, lifetime, router, state
 from ...Dialogs.EntryForm import EntryForm
 from ...Dialogs.PropertyForm import PropertyForm
 
@@ -127,6 +127,9 @@ class Home(HomeTemplate):
 
     # ---- actions
     def _add_property(self):
+        own = [p for p in ((gl.data() or {}).get("properties") or []) if not p.get("demo")]
+        if own and not lifetime.gate("Unlimited properties"):   # one property is free (server checks too)
+            return
         r = alert(PropertyForm(), buttons=[], role="app-dialog", large=True, dismissible=True)
         if r:
             state.toast("Property added", "ok")

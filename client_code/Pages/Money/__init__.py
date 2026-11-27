@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import MoneyTemplate
-from ... import gl, router, state
+from ... import gl, lifetime, router, state
 from ...Dialogs.EntryForm import EntryForm
 
 TABS = ["ledger", "rent", "tax"]
@@ -110,6 +110,8 @@ class Money(MoneyTemplate):
 
     @handle("csv_button", "click")
     def csv_button_click(self, **event_args):
+        if not lifetime.gate("The year-end tax export"):
+            return
         def q(s):
             s = "" if s is None else str(s)
             return '"' + s.replace('"', '""') + '"' if ('"' in s or "," in s or "\n" in s) else s
@@ -244,6 +246,8 @@ class Money(MoneyTemplate):
         self._tax()
 
     def print_click(self, event):
+        if not lifetime.gate("The year-end tax export"):
+            return
         from anvil.js import window
         window.print()
 

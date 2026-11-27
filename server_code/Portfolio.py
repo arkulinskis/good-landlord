@@ -9,6 +9,9 @@ from anvil.tables import app_tables
 
 from . import common as C
 from . import DemoData, Ledger
+from . import Lifetime
+
+FREE_PROPERTIES = 1  # lifetime access (2026-11-27): one property free (sample ones don't count), more need lifetime access
 
 KINDS = ["house", "duplex", "triplex", "condo", "apartment", "townhouse", "cottage", "other"]
 DOORS = ["red", "honey", "sage", "blue", "plum", "walnut"]
@@ -120,6 +123,9 @@ def save_property(data):
             return C.fail("That property isn't yours, or it was deleted.")
         r.update(**fields)
     else:
+        if (not Lifetime.unlocked(me)
+                and len(app_tables.properties.search(owner=me, is_demo=False)) >= FREE_PROPERTIES):
+            return dict(C.fail(Lifetime.LOCKED_MESSAGE), locked=True)
         if C.rate_limited("add_property", 40, 3600):
             return C.fail("That's a lot of properties in one hour. Please try again later.")
         r = app_tables.properties.add_row(owner=me, archived=False, created=C.now(), is_demo=False, **fields)

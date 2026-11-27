@@ -137,7 +137,7 @@ def main():
     # smoke.js (every address, signed out / member / admin) runs by default; a11y.js and design.js only with --only
     for script, window in (("smoke.js", "1280,1000"), ("smoke.js", "390,844"), ("a11y.js", "1280,1000"),
                            ("design.js", "1280,1000"), ("design.js", "390,844"), ("photos.js", "1280,1000"),
-                           ("photos.js", "390,844")):
+                           ("photos.js", "390,844"), ("lifetime.js", "1280,1000")):
         if (only and script != only) or (not only and script != "smoke.js"):
             continue
         text = drive(script, window, out / (script.replace(".js", "") + ("-phone" if window.startswith("390") else "")))

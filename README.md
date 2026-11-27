@@ -81,6 +81,15 @@ removes demo rows, and an unused tenancy (opening entry only, never visited) can
 - **Overview:** landlords, properties, tenancy records and entries (counts only; admins don't read records).
 - **Demo data:** the public demo landlord Maya Chen and her tenancies (fixed links `#t/demo-upstairs`, `demo-garden`, `demo-harbour`, `demo-willow`); remove or reload it.
 
+## Lifetime access ($34)
+
+A one-time $34 payment unlocks the paid features for good (branch `lifetime-34`, not deployed yet). The gate is **off until the App Secret `stripe_secret_key` is set**: until then everything is free and no prices or locks show. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`. Sales: Admin -> Overview -> Lifetime sales. Buyers: Profile -> Lifetime access.
+
+- **Free:** one property with everything on (tenants, sealed record, repairs, money, tax summary on screen); the sample portfolio (it does not count).
+- **Lifetime:** more properties (server: Portfolio.save_property, page: Pages/Home._add_property), each with its sealed tenant records; the year-end tax export: Print or save as PDF on the tax summary and the ledger CSV (Pages/Money.print_click, csv_button_click; browser-side, the data is already on the page).
+
+Code: `server_code/Lifetime.py`, `client_code/lifetime.py`, `Dialogs/LifetimeOffer`, `Dialogs/LifetimeSales` (shared, from APP_MAKER/template-forms: do not edit here), `server_code/lifetime_config.py` (this app's free/paid lists and caps), tables `lifetime_purchases` + `app_settings`.
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/good-landlord`.
