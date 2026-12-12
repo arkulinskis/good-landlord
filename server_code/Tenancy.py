@@ -107,6 +107,9 @@ def save_tenancy(data):
     email = C.text(data.get("tenant_email"), 120)
     if email and ("@" not in email or "." not in email.split("@")[-1]):
         return C.fail("That email address doesn't look right.")
+    bad = C.bad_num(data, [("rent", "Monthly rent"), ("due_day", "Due on day"), ("deposit", "Deposit held")])
+    if bad:
+        return C.fail(bad)
     fields: dict = {"unit": C.text(data.get("unit"), 40), "tenant_name": name, "tenant_email": email,
               "rent": round(C.num(data.get("rent"), 0, 1e7, 0), 2), "due_day": int(C.num(data.get("due_day"), 1, 28, 1)),
               "deposit": round(C.num(data.get("deposit"), 0, 1e7, 0), 2),
@@ -282,6 +285,8 @@ def set_task_status(task_id, status, scheduled_for=None, note=None, cost=None):
     if status not in STATUSES:
         return C.fail("Pick a status.")
     note = C.text(note, 1000, multiline=True)
+    if status == "done" and C.bad_num({"cost": cost}, [("cost", "What it cost")]):
+        return C.fail(C.bad_num({"cost": cost}, [("cost", "What it cost")]))
     when = C.now().replace(microsecond=0)
     day = C.date(scheduled_for)
     if status == "scheduled" and day is None:

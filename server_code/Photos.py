@@ -86,7 +86,8 @@ def _meta(cf, key):
     import anvil.http
     try:
         m = anvil.http.request(link(cf, "META", key, int(time.time()) + 300), json=True)
-    except Exception:
+    except Exception as e:
+        print("photo meta failed:", key, repr(e))
         return None
     return m if isinstance(m, dict) and m.get("ok") else None
 
@@ -101,6 +102,7 @@ def _remove(cf, row):
             anvil.http.request(link(cf, "DELETE", row["key"], int(time.time()) + 300), method="DELETE", json=True)
         except Exception as e:
             print("photo delete failed:", row["key"], e)
+            return  # keep the row so the next clean-up tries again (deleting it would orphan the file on R2)
     row.delete()
 
 

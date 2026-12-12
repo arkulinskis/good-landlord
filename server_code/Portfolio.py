@@ -92,6 +92,12 @@ def _property_fields(d):
     name = C.text(d.get("name"), 80)
     if len(name) < 2:
         return None, "Give the property a name (at least 2 characters)."
+    bad = C.bad_num(d, [("purchase_price", "Purchase price"), ("units", "Units"), ("down_payment", "Down payment"),
+                        ("closing_costs", "Closing costs"), ("improvements", "Improvements"),
+                        ("current_value", "What it's worth today"), ("appreciation", "Expected growth per year"),
+                        ("selling_pct", "Selling costs")])
+    if bad:
+        return None, bad
     price = C.num(d.get("purchase_price"), 0, 1e10, 0)
     pdate = C.date(d.get("purchase_date"))
     if pdate is not None and pdate > C.now().date():
@@ -170,6 +176,10 @@ def delete_property(property_id):
 
 
 def _mortgage_fields(d):
+    bad = C.bad_num(d, [("amount", "Amount borrowed"), ("rate", "Interest rate"), ("amort_years", "Amortisation"),
+                        ("term_years", "Term")])
+    if bad:
+        return None, bad
     amount = C.num(d.get("amount"), 0, 1e10, 0)
     if amount <= 0:
         return None, "Enter the amount you borrowed."

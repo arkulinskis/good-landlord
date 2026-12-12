@@ -119,7 +119,8 @@ def num(value, lo=None, hi=None, default=None):
     if isinstance(value, bool):
         return default
     if isinstance(value, str):
-        value = value.replace(",", "").replace("$", "").replace("%", "").strip()
+        value = value.replace(",", "").replace("$", "").replace("%", "")
+        value = "".join(value.split())  # "1 200" (space as thousands separator, also no-break spaces)
         if not value:
             return default
     try:
@@ -133,6 +134,16 @@ def num(value, lo=None, hi=None, default=None):
     if hi is not None and v > hi:
         v = hi
     return v
+
+
+def bad_num(d, fields):
+    """The message for the first field that was typed but isn't a number, else "". num() turns those into its
+    default (often 0), so check first: a typo must not be stored as a rent of 0."""
+    for key, label in fields:
+        v = d.get(key)
+        if v not in (None, "") and not isinstance(v, bool) and num(v) is None:
+            return "%s should be a number, for example 1200." % label
+    return ""
 
 
 def date(value, default=None):
