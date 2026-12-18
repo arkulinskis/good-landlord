@@ -17,7 +17,7 @@ confirmed) sealed in a SHA-256 hash chain.
 
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\good-landlord-forms\` = the git clone of **github.com/arkulinskis/good-landlord**, branch `master`.
-  "git" layout: the folder *is* the Anvil app. Anvil pulls master; pushing is the deploy. Live: **https://good-landlord.anvil.app**.
+  "git" layout: the folder *is* the Anvil app. Anvil pulls master; pushing is the deploy. Live: **https://goodlandlord.arvioffice.com**.
 - Converted to native Anvil Forms on branch `forms` from the JavaScript-template version, merged to master
   2026-11-07. The old folder `good-landlord` (source layout + tools/deploy.py) is retired: its deploy.py refuses
   to run. Its old guide (`good-landlord\.claude\skills\goodlandlord\SKILL.md`) still holds product recipes and content notes from the JavaScript

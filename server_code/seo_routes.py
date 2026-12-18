@@ -60,7 +60,7 @@ SEO = {
    "Yes. Load a sample portfolio of three fictional rentals and clear it in one click."
   ]
  ],
- "site": "https://good-landlord.anvil.app",
+ "site": "https://goodlandlord.arvioffice.com",
  "updated": "2026-11-21",
  "icon": "icon-512.png",
  "colors": {
