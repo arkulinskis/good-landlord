@@ -807,10 +807,9 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: Track rent, expenses, mortgage and long-term profit for your rentals, and give tenants a private, tamper-evident
-    record of messages and repairs.
-  logo_img: asset:icon-512.png
-  title: 'Good Landlord: rental numbers and fair tenant records'
+  description: "Track rent, expenses, mortgage and long-term profit for your rentals, and give tenants a private, tamper-evident record of messages and repairs."
+  logo_img: "asset:icon-512.png"
+  title: "Good Landlord: rental numbers and fair tenant records"
 name: Good Landlord
 native_deps:
   head_html: |
@@ -841,7 +840,7 @@ native_deps:
     <p>Good Landlord is for small landlords who want to know their numbers and treat tenants fairly. Track rent and every claimable expense, and see cash flow, mortgage, equity and the profit a property would make if sold today or in 20 years.</p>
     <p>Each tenant gets a private link to a permanent, tamper-evident record of messages and repair requests, with the date each was asked and done, so both sides can trust the history.</p>
     <p>Who it's for: Small landlords who want to know their numbers and treat tenants fairly</p>
-    <h2>What it does</h2><ul><li>Rent collected against expected, and every claimable expense</li><li>Cash flow, mortgage, equity and profit if sold now or later</li><li>Reminders for unrecorded rent, mortgage renewals and scheduled work</li><li>A private link for each tenant: messages and repair requests</li><li>A tamper-evident record nobody can edit or delete</li><li>A sample portfolio to explore</li></ul>
+    <h2>What it does</h2><ul><li>Rent collected against expected, and every claimable expense</li><li>Cash flow, mortgage, equity and profit if sold now or later</li><li>Reminders for unrecorded rent, lease and mortgage renewals and scheduled work</li><li>A private link for each tenant: messages and repair requests</li><li>A tamper-evident record nobody can edit or delete</li><li>Move-in and move-out condition reports and lease renewal offers, answered and sealed in the record</li><li>A free rental property calculator (cap rate, debt cover, break-even rent), no sign-up, at #calculator</li><li>A sample portfolio to explore</li></ul>
     <h2>Questions</h2><h3>Do tenants need an account?</h3><p>No. Each tenant gets a private link to their own record of messages and repair requests.</p><h3>What does tamper-evident mean here?</h3><p>Every message is chained to the one before it with a hash, so both sides can check that nothing was edited or deleted.</p><h3>Can I try it with sample data?</h3><p>Yes. Load a sample portfolio of three fictional rentals and clear it in one click.</p>
     <p><a href="https://goodlandlord.arvioffice.com/about">About Good Landlord</a> &middot; <a href="https://goodlandlord.arvioffice.com/llms.txt">Good Landlord for AI assistants</a> &middot; Made by <a href="https://arkvital.com">Arkvital</a>, Montreal, Canada. Good Landlord needs JavaScript in your browser.</p>
     </div></noscript>

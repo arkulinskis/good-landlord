@@ -61,7 +61,7 @@ SEO = {
   ]
  ],
  "site": "https://goodlandlord.arvioffice.com",
- "updated": "2026-11-21",
+ "updated": "2026-12-18",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#fbf4ea",
