@@ -7,7 +7,7 @@ from ._anvil_designer import TenancyTemplate
 from ... import gl, router, state
 from ...Dialogs.ConditionReport import ConditionReport
 from ...Dialogs.NewTask import NewTask
-from ...Dialogs.RenewalPlan import RenewalPlan
+from ...Dialogs import RenewalPlan
 from ...Dialogs.ReportView import ReportView
 from ...Dialogs.ShareLink import ShareLink
 from ...Dialogs.TaskView import TaskView
@@ -152,10 +152,7 @@ class Tenancy(TenancyTemplate):
 
     @handle("renew_button", "click")
     def renew_button_click(self, **event_args):
-        def send(rent, start, until, note):
-            return anvil.server.call("send_renewal", self.tid, rent, start, until, note)
-        if alert(RenewalPlan(tenancy=self.D["tenancy"], send=send), buttons=[], role="app-dialog", large=True, dismissible=True):
-            state.toast("Offer sealed in the record. Share the link so your tenant sees it.", "ok")
+        if RenewalPlan.plan(self.D["tenancy"]):
             self._load(quiet=True)
 
     @handle("apply_button", "click")

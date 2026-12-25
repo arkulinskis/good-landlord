@@ -1,0 +1,29 @@
+---
+custom_component: true
+help_text: |-
+  Where every lease stands: on the 3D street, as a timeline, and what a raise would bring.
+toolbox_item:
+  group: Good Landlord
+  title: Leases
+---
+<div class="ls">
+  <div class="ui-empty" anvil:name="empty_note"><i class="ic ic-calendar"></i><h2>No active leases</h2><p>Add a tenant with a lease end date and it shows up here.</p></div>
+  <div anvil:name="main_part">
+    <anvil-component type="Good_Landlord.Components.Building" name="street"></anvil-component>
+    <section class="ls-if">
+      <div><h2>If the next renewals paid more</h2><p class="muted small" anvil:dom-node="n_coming"></p>
+        <anvil-component type="Good_Landlord.Components.Slider" name="pct_slider" prop:label="Change in rent"></anvil-component></div>
+      <div anvil:name="sums"><dl class="hm-nums">
+        <div><dt>A month</dt><dd class="kpi" anvil:dom-node="m_month"></dd></div>
+        <div><dt>A year</dt><dd class="kpi" anvil:dom-node="m_year"></dd></div>
+        <div><dt>One empty month</dt><dd class="kpi" anvil:dom-node="m_empty"></dd></div>
+      </dl><p class="muted" anvil:dom-node="say"></p></div>
+    </section>
+    <section>
+      <div class="ui-row between"><h2>The next 18 months</h2><div class="gl-key"><span><i class="ls-k now"></i>Lease</span><span><i class="ls-k offer"></i>Offered</span><span><i class="ls-k by"></i>Send the offer by</span></div></div>
+      <div class="ls-scale" aria-hidden="true"><span></span><div anvil:dom-node="scale"></div><span></span></div>
+      <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Good_Landlord.Items.LeaseRow"></anvil-component>
+      <p class="ui-hint">The marks use 60 days of notice. Check your lease and local rules for the exact notice and any limit on increases.</p>
+    </section>
+  </div>
+</div>

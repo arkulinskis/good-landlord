@@ -2,6 +2,7 @@ from anvil import *
 
 from ._anvil_designer import HomeTemplate
 from ... import gl, router, state
+from ...Dialogs import RenewalPlan
 from ...Dialogs.EntryForm import EntryForm
 from ...Dialogs.PropertyForm import PropertyForm
 from ...Dialogs.TenancyForm import TenancyForm
@@ -86,6 +87,8 @@ class Home(HomeTemplate):
         super().__init__(**properties)
         self.street.add_event_handler("x-unit-paid", self._unit_paid)
         self.street.add_event_handler("x-unit-add", self._unit_add)
+        self.street.add_event_handler("x-unit-plan", self._unit_plan)
+        self._lease, self._smoke = False, []
         self._draw()
 
     def _draw(self):
@@ -105,8 +108,9 @@ class Home(HomeTemplate):
         self.sample_banner.visible = bool(d.get("has_sample"))
         ms = [gl.metrics(p["id"]) for p in props]
         self.street.visible = bool(props)
-        self.street.show([dict(gl.building(p), smoke=m["cashMonthly"] > 0) for p, m in zip(props, ms)],
-                         gl.month_name(gl.today()[:7]).split(" ")[0].capitalize() + " rent")
+        self.street_switch.visible = any(t["status"] == "active" for t in d["tenancies"])
+        self._smoke = [m["cashMonthly"] > 0 for m in ms]
+        self._street()
         cash = sum(m["cashMonthly"] for m in ms)
         equity = sum(m["equity"] for m in ms)
         profit = sum(m["profit"] for m in ms)
@@ -130,6 +134,28 @@ class Home(HomeTemplate):
         self.badges_panel.items = [{"icon": i, "text": t} for i, t in b]
         self.badges_hint.visible = bool(b)
         self.no_badges.visible = not b
+
+    # ---- the street: this month's rent, or the leases
+    def _street(self):
+        lease = self._lease and self.street_switch.visible
+        make = gl.lease_building if lease else gl.building
+        for name, on in (("show_rent", not lease), ("show_leases", lease)):
+            self.dom_nodes[name].classList.toggle("on", on)
+            self.dom_nodes[name].setAttribute("aria-pressed", "true" if on else "false")
+        self.street.show([dict(make(p), smoke=s) for p, s in zip(gl.active_props(), self._smoke)],
+                         "Leases" if lease else gl.month_name(gl.today()[:7]).split(" ")[0].capitalize() + " rent")
+
+    def show_rent_click(self, event):
+        self._lease = False
+        self._street()
+
+    def show_leases_click(self, event):
+        self._lease = True
+        self._street()
+
+    def _unit_plan(self, unit, **event_args):
+        if RenewalPlan.plan(gl.tenancy(unit["id"])):
+            self._draw()
 
     # ---- actions
     def _unit_paid(self, unit, button=None, **event_args):

@@ -11,7 +11,7 @@ from ... import gl, state
 class Building(BuildingTemplate):
     """The cutaway buildings (theme/assets/gl-nd.js) with the same units as a list of buttons beside them.
     show(buildings, title) takes gl.building() dicts. Clicking a room or its row opens that unit's actions.
-    Raises x-unit-paid(room) and x-unit-add(property_id). example=True: made-up units (the landing page)."""
+    Raises x-unit-paid(room), x-unit-add(property_id) and, in lease mode, x-unit-plan(unit). example=True: made-up units (the landing page)."""
 
     def __init__(self, **properties):
         self._b, self._title, self._sel, self._page, self._scene, self._pages = [], "", None, 0, None, []
@@ -20,12 +20,16 @@ class Building(BuildingTemplate):
         self.units_panel.add_event_handler("x-select", self._select)
         self.units_panel.add_event_handler("x-paid", self._paid)
         self.units_panel.add_event_handler("x-add", self._add)
+        self.units_panel.add_event_handler("x-plan", self._plan)
         state.set_control_attr(self.prev_button, "aria-label", "Previous buildings")
         state.set_control_attr(self.next_button, "aria-label", "Next buildings")
 
     # ---- data in
-    def show(self, buildings, title="", example=False):
+    def show(self, buildings, title="", example=False, focus=None):
+        """buildings: gl.building() dicts, or gl.lease_building() ones (the light then shows the leases)."""
         self._b, self._title, self._example = buildings, title, example
+        if focus:
+            self._sel = focus
         ids = [r["id"] for b in buildings for r in b["rooms"]]
         if self._sel not in ids:
             self._sel = None
@@ -48,7 +52,10 @@ class Building(BuildingTemplate):
         left = sum(r["left"] for r in rooms if not r["vacant"])
         d = self.dom_nodes
         d["title"].textContent = self._title
-        d["sum"].textContent = (gl.money(want - left) + " of " + gl.money(want) + " in") if want else "No rent expected yet"
+        leases = [r for r in rooms if r.get("lease")]
+        if leases:
+            want, left = len(leases), len([r for r in leases if r["state"] in ("lease_act", "lease_plan")])
+        d["sum"].textContent = ("Nothing to do" if not left else "%d of %d to look at" % (left, want)) if leases else (gl.money(want - left) + " of " + gl.money(want) + " in") if want else "No rent expected yet"
         d["fill"].style.transform = "scaleX(%.4f)" % (max(0, min(1, (want - left) / want)) if want else 0)
         items = []
         for b in self._b:
@@ -105,6 +112,9 @@ class Building(BuildingTemplate):
 
     def _paid(self, unit, button=None, **event_args):
         self.raise_event("x-unit-paid", unit=unit, button=button)
+
+    def _plan(self, unit, **event_args):
+        self.raise_event("x-unit-plan", unit=unit)
 
     def _add(self, unit, **event_args):
         self.raise_event("x-unit-add", property_id=unit["property_id"])

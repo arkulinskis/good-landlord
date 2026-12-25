@@ -22,6 +22,11 @@
   var MARK = { paid: ['#3f7a2c', 'tick'], part: ['#b06a00', 'half'], due: ['#b06a00', 'clock'], soon: ['#7a6552', 'clock'], late: ['#b3372b', 'bang'],
     vacant: ['#4f6b84', 'key'], none: ['#7a6552', 'clock'] };
 
+  /* lease mode (gl.lease_building): lit = settled, half = to plan or waiting, dark = needs you now, daylight = month to month */
+  [['lease_set', 'paid'], ['lease_plan', 'part', ['#b06a00', 'clock']], ['lease_wait', 'due', ['#3f6f98', 'half']], ['lease_act', 'late'], ['lease_open', 'soon']].forEach(function (a) {
+    TINT[a[0]] = TINT[a[1]]; GLOW[a[0]] = GLOW[a[1]]; BULB[a[0]] = BULB[a[1]]; MARK[a[0]] = a[2] || MARK[a[1]];
+  });
+
   /* Which cells (column, floor) each unit takes, by kind of building. */
   function plan(b) {
     var n = Math.max(1, b.rooms.length), k = b.kind, u = [], i, cols = 2, floors = n, flat = false, closed = [];
@@ -325,7 +330,7 @@
   /* ---------------------------------------------------------------- the still version */
   function still(data) {
     var L = layout(data), S = 60, w = (L.w + 1.6) * S, h = (L.top + .5) * S, o = '', y = function (v) { return h - .25 * S - v * S; };
-    var FILL = { paid: '#f7d58f', part: '#ecc98f', due: '#e6d5b8', soon: '#e9dfcd', late: '#6d5f63', vacant: '#dfe3e6', none: '#e9dfcd' };
+    var FILL = { paid: '#f7d58f', part: '#ecc98f', due: '#e6d5b8', soon: '#e9dfcd', late: '#6d5f63', vacant: '#dfe3e6', none: '#e9dfcd', lease_set: '#f7d58f', lease_plan: '#ecc98f', lease_wait: '#e6d5b8', lease_act: '#6d5f63', lease_open: '#e9dfcd' };
     function r(x, yy, ww, hh, c, rx) { o += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + ww.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="' + (rx || 2) + '" fill="' + c + '"/>'; }
     L.list.forEach(function (p) {
       var b = p.b, skin = SKIN[b.kind] || SKIN.house, x0 = (p.x - p.w / 2 + L.w / 2 + .8) * S, pw = p.w * S;

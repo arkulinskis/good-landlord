@@ -18,7 +18,7 @@ class SensTile(SensTileTemplate):
         d["btn"].setAttribute("aria-pressed", "true" if s.get("on") else "false")
         d["btn"].setAttribute("title", gl.money(s["profit"]))
         d["btn"].setAttribute("data-key", str(s["a"]))
-        d["a"].textContent = ("+" if s["a"] > 0 else "") + ("%g" % s["a"]) + "%"
+        d["a"].textContent = ("+" if s["a"] > 0 else "") + str(int(s["a"]) if s["a"] == int(s["a"]) else s["a"]) + "%"  # not %g: the browser's Python writes -2 as "-02"
         d["p"].textContent = gl.money(s["profit"], short=True, sign=True)
 
     def btn_click(self, event):

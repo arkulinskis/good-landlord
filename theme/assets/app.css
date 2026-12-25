@@ -749,7 +749,7 @@ html.ui-dark .lp-mess { background-color: #3a3328; }
 .dl-keep { margin-top: 12px; }
 .dl-proj { margin-top: 14px; }
 .dl-sens-lead { margin: 2px 0 0; }
-.anvil-role-dl-sens > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 6px; margin-top: 10px; }
+.anvil-role-dl-sens > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin-top: 10px; }
 .dl-sens-w button { width: 100%; border: 2px solid transparent; border-radius: 12px; padding: 8px 4px; font: inherit; text-align: center; cursor: pointer; color: var(--c-ink); }
 .dl-sens-w button.on { border-color: var(--c-ink); }
 .dl-sens-w b { display: block; font-size: .8rem; } .dl-sens-w span { display: block; font-size: .78rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -850,7 +850,8 @@ html.ui-dark .lp-mess { background-color: #3a3328; }
 
 /* ===== profile extras ===== */
 .pf-prefs { margin-top: 16px; }
-.pf-prefs .anvil-role-btn { justify-self: start; }
+.pf-grid .ui-stack > .anvil-role-btn, .pf-prefs .anvil-role-btn { justify-self: start; }
+.pf-grid .ui-stack .anvil-button, .pf-prefs .anvil-button { justify-self: start; align-self: flex-start; text-align: left; }
 
 /* =====================================================================================================
    Anvil components: the same look through roles (prop:role='["btn", "btn-primary", "ic-wand"]').
@@ -1214,3 +1215,33 @@ anvil-dropzone { display: contents; }
 /* the property page: open columns with a rule on top instead of cards */
 .pp-grid { gap: 8px clamp(28px, 5vw, 64px); }
 .pp-grid .ui-card { background: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; padding: 20px 0 26px; }
+
+/* leases: the street, the raise, the timeline */
+.hm-switch { margin-bottom: 4px; } .ui-seg button { min-height: 34px; }
+.bd-dot.lease_set { background: var(--c-good-soft); color: var(--c-good); } .bd-dot.lease_plan { background: var(--c-warn-soft); color: var(--c-warn); } .bd-dot.lease_act { background: var(--c-bad-soft); color: var(--c-bad); }
+.bd-t.lease_set { color: var(--c-good); } .bd-t.lease_plan { color: var(--c-warn); } .bd-t.lease_act { color: var(--c-bad); }
+.ls section { padding: 18px 0 26px; } .ui .ls h2 { margin: 0; font-size: 1.35rem; }
+.ls-if { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.ls-if .hm-nums { margin: 0 0 6px; } .ls-if dd.kpi { font: 650 1.7rem/1.15 var(--font-display); font-variant-numeric: lining-nums tabular-nums; } .ls-if p { margin: 2px 0 0; }
+.gl-key .ls-k { display: inline-block; width: 18px; height: 8px; border-radius: 4px; background: var(--c-good); } .gl-key .ls-k.offer { background: repeating-linear-gradient(115deg, var(--gl-s1) 0 4px, transparent 4px 7px); } .gl-key .ls-k.by { width: 3px; height: 14px; background: var(--c-brand); vertical-align: -3px; }
+.ls-row, .ls-scale { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr) 118px; gap: 20px; align-items: center; }
+.ls-row { padding: 14px 0; border-bottom: 1px solid var(--c-line); } .ls-scale { margin-top: 14px; font-size: .8rem; color: var(--c-muted); }
+.ls-scale > div { display: grid; grid-template-columns: repeat(6, 1fr); }
+.ls-n { min-width: 0; } .ls-n a, .ls-n span { display: block; overflow-wrap: anywhere; } .ls-n a { font-weight: 700; color: var(--c-ink); }
+.ls-track { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--c-line) 1px, transparent 1px) 0 0 / 16.6667% 100%, var(--c-surface-2); }
+.ls-bar, .ls-offer { position: absolute; top: 0; bottom: 0; border-radius: 7px; } .ls-bar { background: var(--c-good); } .ls-bar.plan { background: var(--c-accent); } .ls-bar.act { background: var(--c-bad); } .ls-bar.wait { background: var(--c-good); } .ls-bar.open { background: var(--c-faint); opacity: .55; }
+.ls-bar.on { border-radius: 7px 0 0 7px; } .ls-offer { background: repeating-linear-gradient(115deg, var(--gl-s1) 0 5px, transparent 5px 9px); }
+.ls-by { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--c-brand); } .ls-by[hidden], .ls-offer[hidden] { display: none; }
+.ls-sub { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 7px; font-size: .86rem; } .ls-say { font-weight: 700; } .ls-say.act { color: var(--c-bad); } .ls-say.plan { color: var(--c-warn); } .ls-say.set { color: var(--c-good); }
+.ls-act { justify-self: end; }
+@media (max-width: 760px) { .ls-if { grid-template-columns: minmax(0, 1fr); } .ls-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .ls-mid { grid-column: 1 / -1; grid-row: 2; } .ls-scale { grid-template-columns: minmax(0, 1fr); } .ls-scale > span { display: none; } }
+
+/* the other main screens, opened up: a rule on top instead of a card, tiles become columns with a thin line */
+.tc-grid, .tp-grid, .dl-grid, .pf-grid { gap: 4px clamp(28px, 4.5vw, 60px); }
+.tc-grid .ui-card, .tp-grid .ui-card, .pf-grid .ui-card, .ui-card.pf-prefs, .ui-card.pf-more, .ui-card.dl-card { background: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; padding: 20px 0 24px; }
+.tc-side, .tp-side { gap: 0; }
+.dl-big, .dl-ratios, .dl-mort dl { gap: 14px 0; }
+.dl-big > div, .dl-ratios div, .dl-mort dl div { background: none; border-radius: 0; border-left: 2px solid var(--c-line); padding: 2px 14px; }
+.tn-group { padding-bottom: 6px; }
+.ui-card.tn-card { background: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; padding: 18px 0; } .tn-card .last { background: none; padding: 0; }
+.tn-col { background: none; border-radius: 0; border-top: 3px solid var(--c-line); padding: 12px 0; }

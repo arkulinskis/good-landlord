@@ -28,6 +28,8 @@
             <anvil-component type="Button" name="add_prop" prop:text="Property" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
           </div>
         </div>
+        <div class="hm-switch" anvil:name="street_switch"><div class="ui-seg" role="group" aria-label="What the rooms show">
+          <button type="button" anvil:dom-node="show_rent" anvil:on-dom:click="self.show_rent_click">Rent</button><button type="button" anvil:dom-node="show_leases" anvil:on-dom:click="self.show_leases_click">Leases</button></div></div>
         <anvil-component type="Good_Landlord.Components.Building" name="street"></anvil-component>
         <dl class="hm-nums">
           <div><dt>Cash flow a month</dt><dd><anvil-component type="Label" name="k_cash" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub">after mortgage and typical costs</dd></div>

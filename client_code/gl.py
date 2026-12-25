@@ -230,6 +230,71 @@ def regular_ideas():
     return sorted(out, key=lambda r: -r["amount"])[:6]
 
 
+# ---------------------------------------------------------------- leases (Tenants -> Leases, Home's street)
+NOTICE_DAYS = 60   # the usual notice for a renewal; the texts tell people to check their own lease and rules
+
+
+def lease_state(t):
+    """Where one lease stands: {state, text, end, by, offer}.
+    state: act (notice date or end date has passed, or they want to talk) | plan (ends within 120 days, or an accepted offer to
+    put in place) | wait (offer sent) | set (nothing to do for now) | open (no end date)."""
+    now, end, rn = today(), (t.get("end_date") or "")[:10], t.get("renewal") or {}
+    left = days_between(now, end) if end else 0
+    out = {"end": end, "by": add_days(end, -NOTICE_DAYS) if end else "", "offer": None}
+    st = rn.get("status")
+    if st in ("sent", "talk", "accepted") and (st == "accepted" or (rn.get("from") or now) >= now):
+        out["offer"] = rn
+        out.update({"sent": {"state": "wait", "text": "Offer sent"}, "talk": {"state": "act", "text": "Wants to talk"},
+                    "accepted": {"state": "plan", "text": "Accepted"}}[st])
+    elif not end:
+        out.update(state="open", text="Month to month")
+    elif left < 0:
+        out.update(state="act", text="Ended " + fmt_date(end, "dm"))
+    elif add_days(end, -NOTICE_DAYS) < now:
+        out.update(state="act", text="Ends in " + state.plural(left, "day"))
+    elif left <= 120:
+        out.update(state="plan", text="Ends in " + state.plural(left, "day"))
+    else:
+        out.update(state="set", text="Until " + month_name(end[:7], True) + " " + end[:4])
+    return out
+
+
+def rent_months(t):
+    """How many months in a row (up to the latest recorded one) this tenant has paid the same rent: (n, first month, True when
+    an older month had another rent; False = the ledger starts there)."""
+    by = {}
+    for e in _d["data"]["ledger"]:
+        if e.get("tenancy_id") == t["id"] and e["category"] == "rent" and e.get("rent_month"):
+            by[e["rent_month"]] = by.get(e["rent_month"], 0) + e["amount"]
+    n, first, changed = 0, "", False
+    for m in sorted(by, reverse=True):
+        if abs(by[m] - (t["rent"] or 0)) >= 1 and by[m] < (t["rent"] or 0) and m >= today()[:7]:
+            continue  # this month's part payment isn't another rent
+        if abs(by[m] - (t["rent"] or 0)) >= 1:
+            changed = True
+            break
+        n, first = n + 1, m
+    return n, first, changed
+
+
+def lease_building(p):
+    """building(p) for the street in lease mode: the rooms' light and badge show the lease instead of the rent."""
+    b = building(p)
+    for r in b["rooms"]:
+        if r["vacant"]:
+            continue
+        t = tenancy(r["id"])
+        s = lease_state(t)
+        note = "Lease until " + fmt_date(s["end"]) if s["end"] else "No end date"
+        if s["offer"]:
+            note += " \u00b7 offer: " + money(s["offer"]["rent"]) + (" from " + fmt_date(s["offer"]["from"]) if s["offer"].get("from") else "")
+        elif s["end"] and s["state"] in ("plan", "set"):
+            note += " \u00b7 send the offer by " + fmt_date(s["by"])
+        r.update(state="lease_" + s["state"], text=s["text"], left=0, repairs=0, unread=0, repair="", urgent=False, lease=True, note=note,
+                 can_plan=not (s["offer"] and s["offer"]["status"] in ("sent", "accepted")))
+    return b
+
+
 # ---------------------------------------------------------------- the cutaway building (Components/Building)
 def building(p, ym_text=None):
     """One property for the 3D scene and its list: every tenancy is a unit with its rent this month and its repairs."""

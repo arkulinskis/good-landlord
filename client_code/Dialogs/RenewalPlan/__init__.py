@@ -1,3 +1,4 @@
+import anvil.server
 from anvil import *
 
 from ._anvil_designer import RenewalPlanTemplate
@@ -10,7 +11,7 @@ class RenewalPlan(RenewalPlanTemplate):
     The offer is sealed into the record, which is the proof of when the notice was given.
     tenancy = the tenancy dict, send(rent, start, until, note) = the server call. Closes with the reply or None."""
 
-    def __init__(self, tenancy=None, send=None, notice_days=60, **properties):
+    def __init__(self, tenancy=None, send=None, notice_days=60, pct=3, **properties):
         super().__init__(**properties)
         t = tenancy or {}
         self._send_fn = send or _no_send
@@ -37,7 +38,7 @@ class RenewalPlan(RenewalPlanTemplate):
                 + " Check your lease and local rules for the exact notice and any limit on increases.")
         else:
             self.dom_nodes["notice"].textContent = "Check your lease and local rules for the notice period and any limit on increases."
-        self.pct_slider.setup(-5, 10, 0.5, 3, "−5%", "+10%")
+        self.pct_slider.setup(-5, 10, 0.5, pct, "−5%", "+10%")
         self.pct_slider.add_event_handler("change", self._slid)
         self._slid()
 
@@ -101,3 +102,13 @@ class RenewalPlan(RenewalPlanTemplate):
 
 def _no_send(rent, start, until, note):
     return {"ok": False, "error": "Nothing to send to."}
+
+
+def plan(tenancy, pct=3):
+    """The dialog, and the real send. True when an offer went into the record."""
+    def send(rent, start, until, note):
+        return anvil.server.call("send_renewal", tenancy["id"], rent, start, until, note)
+    if not alert(RenewalPlan(tenancy=tenancy, send=send, pct=pct), buttons=[], role="app-dialog", large=True, dismissible=True):
+        return False
+    state.toast("Offer sealed in the record. Share the link so your tenant sees it.", "ok")
+    return True

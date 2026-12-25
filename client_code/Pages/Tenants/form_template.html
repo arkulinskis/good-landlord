@@ -7,6 +7,7 @@
       </div>
       <nav class="ui-tabs">
         <a href="#tenants" anvil:name="tab_list"><i class="ic ic-users"></i>Tenancies <span class="count" anvil:dom-node="unread"></span></a>
+        <a href="#tenants/leases" anvil:name="tab_leases"><i class="ic ic-calendar"></i>Leases <span class="count" anvil:dom-node="leases"></span></a>
         <a href="#tenants/requests" anvil:name="tab_requests"><i class="ic ic-wrench"></i>Requests <span class="count" anvil:dom-node="open"></span></a>
       </nav>
       <div anvil:name="list_part">
@@ -15,6 +16,7 @@
           <anvil-component type="Button" name="add_tenant_empty" prop:text="Add a tenant" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
           <a class="ui-btn primary" href="#home" anvil:name="first_prop">Add a property first</a></div>
       </div>
+      <anvil-component type="Good_Landlord.Components.LeasesPanel" name="leases_part" prop:visible="false"></anvil-component>
       <div anvil:name="requests_part">
         <div class="tn-stats">
           <anvil-component type="RepeatingPanel" name="badges_panel" prop:item_template="Good_Landlord.Items.BadgeRow" prop:role='["contents"]'></anvil-component>

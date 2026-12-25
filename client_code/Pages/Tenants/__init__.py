@@ -9,12 +9,13 @@ COLS = [("requested", "New"), ("acknowledged", "Seen"), ("scheduled", "Scheduled
 
 
 class Tenants(TenantsTemplate):
-    """#tenants (every tenancy: unread, open requests, copy the private link, open the record) and #tenants/requests
+    """#tenants (every tenancy: unread, open requests, copy the private link, open the record) #tenants/leases (Components/LeasesPanel) and #tenants/requests
     (a board of every repair request by status; tap one to move it along)."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
-        self.tab = "requests" if args and args[0] == "requests" else "list"
+        self.tab = args[0] if args and args[0] in ("requests", "leases") else "list"
+        self.leases_part.add_event_handler("x-saved", self._sent)
         self.board_panel.add_event_handler("x-task", self._task)
         self._draw()
 
@@ -30,7 +31,15 @@ class Tenants(TenantsTemplate):
         self.dom_nodes["open"].textContent = ("%d open" % open_n) if open_n else ""
         self.dom_nodes["open"].hidden = not open_n
         self.list_part.visible = tab == "list"
+        self.tab_leases.classes["on"] = tab == "leases"
+        todo = len([t for t in d["tenancies"] if t["status"] == "active" and gl.lease_state(t)["state"] in ("act", "plan")])
+        self.dom_nodes["leases"].textContent = str(todo) if todo else ""
+        self.dom_nodes["leases"].hidden = not todo
         self.requests_part.visible = tab == "requests"
+        self.leases_part.visible = tab == "leases"
+        if tab == "leases":
+            self.leases_part.load()
+            return
         if tab == "list":
             groups = []
             for p in d["properties"]:
@@ -54,6 +63,9 @@ class Tenants(TenantsTemplate):
                     ks.sort(key=lambda k: 0 if k.get("priority") == "urgent" else 1)
                 cols.append({"title": title, "tasks": ks})
             self.board_panel.items = cols
+
+    def _sent(self, **event_args):
+        self._draw()
 
     def _add(self):
         props = gl.active_props()

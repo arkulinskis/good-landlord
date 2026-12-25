@@ -76,7 +76,7 @@ class Deal(DealTemplate):
         yrs = state.plural(int(S["years"]), "year")
         self.s_value.shown = gl.money(S["value"])
         self.s_sell.shown = ("%g" % S["sell"]) + "%"
-        self.s_appr.shown = ("+" if S["appr"] > 0 else "") + ("%g" % S["appr"]) + "%"
+        self.s_appr.shown = ("+" if S["appr"] > 0 else "-" if S["appr"] < 0 else "") + ("%g" % abs(S["appr"])) + "%"
         self.s_years.shown = yrs
         self.s_rent.shown = ("%g" % S["rent"]) + "%"
         self.s_cost.shown = ("%g" % S["cost"]) + "%"
