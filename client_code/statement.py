@@ -16,12 +16,15 @@ import re
 MONTHS = {"jan": 1, "feb": 2, "fev": 2, "mar": 3, "apr": 4, "avr": 4, "may": 5, "mai": 5, "jun": 6, "juin": 6, "jul": 7,
           "juil": 7, "aug": 8, "aou": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
 HEAD = {
-    "date": ["transaction date", "trans date", "date posted", "posted date", "posting date", "date de l'operation", "date operation", "date"],
-    "debit": ["debit", "withdrawal", "withdrawals", "money out", "paid out", "retrait", "retraits", "funds out"],
-    "credit": ["credit", "deposit", "deposits", "money in", "paid in", "depot", "depots", "funds in"],
-    "amount": ["amount", "montant", "cad$", "usd$", "cad", "usd", "value", "transaction amount"],
+    "date": ["transaction date", "trans date", "date posted", "posted date", "posting date", "date de l'operation", "date operation", "buchungstag", "fecha operacion", "date",
+             "datum", "fecha", "data", "datums"],
+    "debit": ["debit", "withdrawal", "withdrawals", "money out", "paid out", "retrait", "retraits", "funds out", "soll", "cargo", "addebiti"],
+    "credit": ["credit", "deposit", "deposits", "money in", "paid in", "depot", "depots", "funds in", "haben", "abono", "accrediti"],
+    "amount": ["amount", "montant", "cad$", "usd$", "cad", "usd", "value", "transaction amount", "betrag",
+               "importe", "importo", "bedrag", "summa"],
     "text": ["description", "description 1", "description 2", "payee", "name", "memo", "details", "narrative", "merchant", "libelle",
-             "reference", "transaction", "sub-description", "particulars", "counter party"],
+             "reference", "transaction", "sub-description", "particulars", "counter party", "empfanger", "auftraggeber / empfanger",
+             "verwendungszweck", "buchungstext", "concepto", "beneficiario", "descrizione", "causale", "omschrijving"],
 }
 # (words, category or "skip", why). The first hit wins, so the narrow ones come first. English and French.
 WORDS = [
@@ -47,8 +50,8 @@ WORDS = [
 NOISE = re.compile(r"(\b(pos|purchase|achat|debit|credit|card|visa|interac|e-?transfer|e-?tfr|etfr|virement|payment|paiement|pre-?authorized|pad|ach|"
                    r"online|internet|bill|mobile|deposit|from|de|to|sent|received|autodeposit|ref|no|inc|ltd|llc|corp)\b|[#*]\S*|\d[\d\-/.]*|[^\w& ])", re.I)
 GENERIC = ("CHQ", "CHEQUE", "CHECK", "TRANSFER", "WITHDRAWAL", "RETRAIT", "DEPOT", "ATM", "CASH", "DESCRIPTION")
-ACCENTS = {"é": "e", "è": "e", "ê": "e", "ë": "e", "à": "a", "â": "a", "ç": "c", "ô": "o", "ö": "o", "î": "i", "ï": "i", "û": "u", "ù": "u", "ü": "u",
-           "É": "E", "È": "E", "Ê": "E", "À": "A", "Â": "A", "Ç": "C", "Ô": "O", "Î": "I", "Û": "U"}
+ACCENTS = {"é": "e", "è": "e", "ê": "e", "ë": "e", "à": "a", "â": "a", "ç": "c", "ô": "o", "ö": "o", "î": "i", "ï": "i", "û": "u", "ù": "u", "ü": "u", "ä": "a", "á": "a", "í": "i", "ó": "o", "ú": "u", "ñ": "n",
+           "Ä": "A", "Ö": "O", "Ü": "U", "É": "E", "È": "E", "Ê": "E", "À": "A", "Â": "A", "Ç": "C", "Ô": "O", "Î": "I", "Û": "U"}
 
 
 def plain(s):
@@ -108,7 +111,9 @@ def number(s):
     t = re.sub(r"(CAD|USD|EUR|GBP|CR|DR|[$€£()+\- '])", "", up)
     if not re.match(r"^\d[\d.,]*$|^[.,]\d+$", t):
         return None
-    if "," in t and "." in t:
+    if re.match(r"^[1-9]\d{0,2}(\.\d{3})+$", t):
+        t = t.replace(".", "")  # 1.425 is a European thousand: banks don't print three decimals
+    elif "," in t and "." in t:
         t = t.replace(",", "") if t.rfind(".") > t.rfind(",") else t.replace(".", "").replace(",", ".")
     elif "," in t:
         head, tail = t.rsplit(",", 1)
@@ -172,6 +177,9 @@ def _columns(rows):
             if not cols["text"]:
                 cols["text"] = _wordy(rows[hi + 1:], taken)
             return cols, rows[hi + 1:]
+    # no header we know (another language, say): start at the first row with a date, so titles don't spoil the count
+    lead = next((i for i, r in enumerate(rows[:12]) if any(read_date(c) or read_date(c, "dmy") for c in r)), 0)
+    rows = rows[lead:]
     width = max(len(r) for r in rows)
     sample = rows[:40]
 
