@@ -1,0 +1,24 @@
+---
+custom_component: true
+help_text: |-
+  Cutaway 3D buildings (gl-nd.js) whose rooms show this month's rent and repairs, with the same units as a list.
+toolbox_item:
+  group: Good Landlord
+  title: Building
+---
+<div class="bd">
+  <div class="bd-scene">
+    <div class="bd-stage nd-stage" anvil:dom-node="stage"><div class="nd-still" anvil:dom-node="still"></div></div>
+    <p class="bd-example nd-glass" anvil:name="example_note">Example. Click a room.</p>
+    <div class="bd-pager" anvil:name="pager">
+      <anvil-component type="Button" name="prev_button" prop:role='["btn", "btn-sm", "btn-icon", "ic-back"]'></anvil-component>
+      <span class="small muted" anvil:dom-node="page"></span>
+      <anvil-component type="Button" name="next_button" prop:role='["btn", "btn-sm", "btn-icon", "ic-arrow"]'></anvil-component>
+    </div>
+  </div>
+  <div class="bd-side">
+    <div class="bd-head"><h2 anvil:dom-node="title"></h2><span class="num" anvil:dom-node="sum"></span></div>
+    <div class="mn-bar" aria-hidden="true"><span anvil:dom-node="fill"></span></div>
+    <div class="bd-list"><anvil-component type="RepeatingPanel" name="units_panel" prop:item_template="Good_Landlord.Items.UnitRow"></anvil-component></div>
+  </div>
+</div>

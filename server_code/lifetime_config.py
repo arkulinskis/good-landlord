@@ -6,17 +6,18 @@
     PRICE      the one-time price in US dollars
     CAPS       fair-use limits for lifetime buyers per month, e.g. {"scans": 20} (check with Lifetime.within_cap)
     FREE_CAPS  the same limits for free users, e.g. {"scans": 3}
-Written by tools/lifetime_rollout.py from APP_MAKER/money/lifetime/plan.json; edit freely afterwards.
+The free unit is counted in Portfolio.units_used; accounts from before payments keep all their units (was_free).
 """
 APP_NAME = "Good Landlord"
 FREE = [
-    "One rental unit with everything on",
+    "One rental unit with everything below included: rent, expenses, receipts, statement import, regular costs",
+    "The sealed tenant record, repairs and the tenant's own page",
+    "Tax summary, year-end checklist, CSV export and printing",
 ]
 PAID = [
-    "Unlimited units",
-    "The year-end tax export",
-    "Sealed tenant records",
+    "Every rental unit you own, now and later",
+    "The accountant pack: one .zip for the year with a summary per property, all transactions, rent by tenant, loan interest and receipts",
 ]
-PRICE = 34
+PRICE = 49
 CAPS = {}
 FREE_CAPS = {}

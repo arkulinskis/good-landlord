@@ -7,8 +7,10 @@
       </div>
       <nav class="ui-tabs">
         <a href="#money/ledger" anvil:name="tab_ledger"><i class="ic ic-coins"></i>Ledger</a>
+        <a href="#money/import" anvil:name="tab_import"><i class="ic ic-inbox"></i>Import</a>
+        <a href="#money/regular" anvil:name="tab_regular"><i class="ic ic-refresh"></i>Regular costs<span anvil:name="regular_count"><span class="count" anvil:dom-node="regular_n"></span></span></a>
         <a href="#money/rent" anvil:name="tab_rent"><i class="ic ic-receipt"></i>Rent roll</a>
-        <a href="#money/tax" anvil:name="tab_tax"><i class="ic ic-percent"></i>Tax summary</a>
+        <a href="#money/tax" anvil:name="tab_tax"><i class="ic ic-percent"></i>Taxes</a>
       </nav>
 
       <div class="ui-empty" anvil:name="no_props"><i class="ic ic-home"></i><h2>Add a property first</h2><p>Then record rent and expenses here.</p><a class="ui-btn primary" href="#home">Go to Home</a></div>
@@ -23,17 +25,21 @@
             <button type="button" anvil:name="k_in" anvil:on-dom:click="self.kind_click" data-kind="income">In</button>
             <button type="button" anvil:name="k_out" anvil:on-dom:click="self.kind_click" data-kind="expense">Out</button>
           </div>
+          <anvil-component type="TextBox" name="find_box" prop:placeholder="Find an entry" prop:role='["mn-find"]'></anvil-component>
           <span class="ui-spacer"></span>
           <anvil-component type="Button" name="csv_button" prop:text="CSV" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component>
         </div>
-        <div class="mn-sum">
-          <div class="gl-kpi"><div class="lbl">Money in</div><anvil-component type="Label" name="s_in" prop:role='["kpi-val"]'></anvil-component></div>
-          <div class="gl-kpi"><div class="lbl">Money out</div><anvil-component type="Label" name="s_out" prop:role='["kpi-val"]'></anvil-component></div>
-          <div class="gl-kpi"><div class="lbl">Difference</div><anvil-component type="Label" name="s_diff" prop:role='["kpi-val"]'></anvil-component><div class="sub">before mortgage payments</div></div>
-        </div>
+        <dl class="hm-nums">
+          <div><dt>Money in</dt><dd><anvil-component type="Label" name="s_in" prop:role='["kpi-val"]'></anvil-component></dd></div>
+          <div><dt>Money out</dt><dd><anvil-component type="Label" name="s_out" prop:role='["kpi-val"]'></anvil-component></dd></div>
+          <div><dt>Difference</dt><dd><anvil-component type="Label" name="s_diff" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub">before mortgage payments</dd></div>
+        </dl>
         <anvil-component type="RepeatingPanel" name="months_panel" prop:item_template="Good_Landlord.Items.MonthGroup"></anvil-component>
         <div class="ui-empty" anvil:name="no_rows"><i class="ic ic-coins"></i><h2>Nothing here</h2><p>No entries match these filters.</p></div>
       </div>
+
+      <anvil-component type="Good_Landlord.Components.ImportPanel" name="import_part" prop:visible="false"></anvil-component>
+      <anvil-component type="Good_Landlord.Components.RegularPanel" name="regular_part" prop:visible="false"></anvil-component>
 
       <div anvil:name="rent_part">
         <div class="ui-row between mn-rent-nav">
@@ -44,12 +50,12 @@
           </div>
           <anvil-component type="Button" name="this_month" prop:text="This month" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
         </div>
-        <div class="ui-card">
+        <div class="mn-rent-sum">
           <div class="ui-row between"><b anvil:dom-node="collected"></b><span class="muted small" anvil:dom-node="collected_pct"></span></div>
           <div class="mn-bar" role="progressbar" aria-label="Rent collected" anvil:dom-node="bar"><span anvil:dom-node="bar_fill"></span></div>
           <p class="ui-hint">Marking rent as paid adds it to the ledger and writes a receipt into the tenant's record.</p>
         </div>
-        <div class="ui-card mn-rent-card">
+        <div class="mn-rent-card">
           <anvil-component type="RepeatingPanel" name="rent_panel" prop:item_template="Good_Landlord.Items.RentRow" prop:role='["mn-rents"]'></anvil-component>
           <p class="muted mn-none" anvil:name="no_rent">No active tenancies. Add a tenant from a property page.</p>
         </div>
@@ -62,7 +68,8 @@
           <span class="ui-spacer"></span>
           <button type="button" class="ui-btn sm mn-print" anvil:on-dom:click="self.print_click"><i class="ic ic-print"></i>Print or save as PDF</button>
         </div>
-        <div class="ui-card mn-tax">
+        <anvil-component type="Good_Landlord.Components.PackPanel" name="pack_part"></anvil-component>
+        <div class="nd-solid mn-tax">
           <div class="ui-row between"><anvil-component type="Label" name="tax_title" prop:role='["mn-tax-title"]'></anvil-component><span class="ui-badge honey" anvil:name="partial">So far this year</span></div>
           <p class="muted small mn-region"><span anvil:dom-node="region"></span> <a href="#profile">Change country</a></p>
           <div class="mn-th"><span>Income</span><span class="n">Amount</span></div>

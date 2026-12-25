@@ -27,6 +27,7 @@ class EntryRow(EntryRowTemplate):
         d["claim"].textContent = {"yes": "Claimable", "capital": "Capital", "no": "Not claimable"}.get(claim, "")
         d["claim"].className = "ui-badge " + {"yes": "sage", "capital": "honey"}.get(claim, "")
         d["task"].hidden = compact or not e.get("task_id")
+        d["clip"].hidden = not e.get("receipts")
         income = e["kind"] == "income"
         d["amt"].textContent = ("+" if income else "−") + gl.money(e["amount"], cents=True)
         d["amt"].className = "amt num" + (" gl-pos" if income else "")

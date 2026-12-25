@@ -110,10 +110,10 @@
     await sleep(600);
     check('#home (empty)', /first rental/);
     button(/Explore with a sample/).click();
-    await until(() => $$('.hm-street a.h').length >= 2 && window.UI_READY, 'the sample street', 40000);
+    await until(() => $$('.bd-u-head a[href]').length >= 2 && window.UI_READY, 'the sample street', 40000);
     await sleep(800);
     check('#home (sample)', /Needs your attention/);
-    const propHref = $('.hm-street a.h').getAttribute('href');
+    const propHref = $('.bd-u-head a[href]').getAttribute('href');
     const propId = decodeURIComponent(propHref.split('/')[1]);
     await open(propHref, /Money in and out/);
     await dialog('edit property', button(/^Edit$/), /Door colour/);

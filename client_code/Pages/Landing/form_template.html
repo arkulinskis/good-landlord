@@ -5,7 +5,7 @@
         <div class="ui-wrap">
           <div class="lp-pitch">
             <h1>Know your numbers. <em>Keep your word.</em></h1>
-            <p class="lp-lead">For landlords who want to be good ones: track rent and every claimable expense, see your cash flow and what you'd really make if you sold, and give each tenant a private page where every message and repair request is dated and kept for good.</p>
+            <p class="lp-lead">See every unit at a glance: whose rent is in, what needs fixing, what the year adds up to. And give each tenant a private page where every message and repair is dated and kept for good.</p>
             <div class="lp-cta">
               <span class="lp-cta-set" anvil:name="guest_cta"><a class="ui-btn primary lg" href="#auth/signup">Start free <i class="ic ic-arrow"></i></a><a class="ui-btn lg" href="#auth">I have an account</a></span>
               <span class="lp-cta-set" anvil:name="member_cta"><a class="ui-btn primary lg" href="#home">Open the app <i class="ic ic-arrow"></i></a></span>
@@ -14,6 +14,21 @@
             <p class="lp-calc"><a href="#calculator"><i class="ic ic-percent"></i>Thinking of buying? Try the free rental calculator, no sign-up</a></p>
             <div class="lp-proof"><span><i class="ic ic-check"></i>Free to use</span><span><i class="ic ic-check"></i>Tenants need no account</span><span><i class="ic ic-check"></i>Records nobody can delete</span></div>
           </div>
+          <anvil-component type="Good_Landlord.Components.Building" name="building"></anvil-component>
+        </div>
+      </section>
+
+      <section class="lp-section nd-tint">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>The bank statement goes in. The books come out.</h2><p>Drop in the CSV from your bank. Each line finds its tenant, its property and its tax category; you only answer for the few it isn't sure about.</p></div>
+          <ol class="lp-lines"><li><span class="raw"><span>02 DEC</span><span>E-TRANSFER R. OKAFOR</span><span>1,425.00</span></span><i class="ic ic-arrow" aria-hidden="true"></i><span class="fin in"><b>Rent, December</b><span>Rosa, Upstairs. Receipt added to the record</span></span></li><li><span class="raw"><span>04 DEC</span><span>HOME DEPOT #7112</span><span>-84.17</span></span><i class="ic ic-arrow" aria-hidden="true"></i><span class="fin "><b>Repairs and maintenance</b><span>Remembered from last month</span></span></li><li><span class="raw"><span>05 DEC</span><span>E-TRANSFER M LIND</span><span>600.00</span></span><i class="ic ic-arrow" aria-hidden="true"></i><span class="fin in"><b>Part of the rent</b><span>Mats, Downstairs. $650 still to come</span></span></li><li><span class="raw"><span>09 DEC</span><span>CITY WATER SERVICES</span><span>-61.40</span></span><i class="ic ic-arrow" aria-hidden="true"></i><span class="fin "><b>Utilities</b><span>Lakeview condo</span></span></li><li><span class="raw"><span>11 DEC</span><span>CHQ 0113</span><span>-300.00</span></span><i class="ic ic-arrow" aria-hidden="true"></i><span class="fin ask"><b>Which property was this?</b><span>One tap, and it is sorted</span></span></li></ol>
+          <ul class="lp-trio"><li><i class="ic ic-lock"></i><span><b>No bank login.</b> The file is read on your device; only the lines you approve are saved.</span></li><li><i class="ic ic-receipt"></i><span><b>Receipts stay with the cost.</b> Snap one on your phone and it is there at tax time.</span></li><li><i class="ic ic-refresh"></i><span><b>Regular costs propose themselves.</b> Insurance, condo fees and taxes, confirmed in one go.</span></li></ul>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>From the shoebox to one clear record</h2><p>Drag across: the same rental, before and after.</p></div>
           <div class="lp-ba" anvil:dom-node="ba">
             <div class="side lp-mess" aria-hidden="true"><span class="ring"></span>
               <div class="p rc m1"><b>HOME HARDWARE</b>Faucet cartridge 18.49<br>Plumber tape 3.99<br>TOTAL 25.15<br>Oct 2?</div>
@@ -40,8 +55,9 @@
         <div class="ui-wrap">
           <div class="lp-head"><h2>Good for both sides of the door</h2><p>One place for the numbers only you see, and one fair record you share.</p></div>
           <div class="lp-two">
-            <div class="ui-card"><h3><span class="who">For you, the landlord:</span> your rentals, in plain numbers</h3><ul><li><i class="ic ic-check"></i>Rent roll: who paid, who's late, one tap to record it</li><li><i class="ic ic-check"></i>Every expense sorted into claimable categories</li><li><i class="ic ic-check"></i>Cash flow per property, after the mortgage</li><li><i class="ic ic-check"></i>Profit if you sold today, and in 5, 10 or 20 years</li><li><i class="ic ic-check"></i>Alerts for new requests, unread messages, lease and mortgage renewals</li><li><i class="ic ic-check"></i>Renewal offers and move-in / move-out reports your tenant answers on record</li></ul></div>
-            <div class="ui-card"><h3><span class="who">For your tenants:</span> a fair, permanent record</h3><ul><li><i class="ic ic-check"></i>A private page, no account or app needed</li><li><i class="ic ic-check"></i>Messages that can't be edited or deleted, by anyone</li><li><i class="ic ic-check"></i>Repair requests with the date asked and the date fixed</li><li><i class="ic ic-check"></i>Rent receipts and the lease details in one place</li><li><i class="ic ic-check"></i>Download the whole record any time</li></ul>
+            <div><h3><span class="who">For you, the landlord</span></h3><ul><li><i class="ic ic-check"></i>Who paid, who paid part, who's late, one tap to record it</li><li><i class="ic ic-check"></i>Cash flow per property, after the mortgage</li><li><i class="ic ic-check"></i>Profit if you sold today, and in 5, 10 or 20 years</li><li><i class="ic ic-check"></i>Alerts for requests, messages, lease and mortgage renewals</li><li><i class="ic ic-check"></i>A year-end checklist that finds missing receipts before your accountant does</li></ul></div>
+            <span class="lp-door" aria-hidden="true"></span>
+            <div><h3><span class="who">For your tenants</span></h3><ul><li><i class="ic ic-check"></i>A private page, no account or app needed</li><li><i class="ic ic-check"></i>Messages that can't be edited or deleted, by anyone</li><li><i class="ic ic-check"></i>Repair requests with the date asked and the date fixed</li><li><i class="ic ic-check"></i>Rent receipts and the lease details in one place</li><li><i class="ic ic-check"></i>Download the whole record any time</li></ul>
               <a class="ui-btn lp-demo" href="#t/demo-upstairs"><i class="ic ic-key"></i>Open the tenant demo</a></div>
           </div>
         </div>
@@ -50,7 +66,7 @@
       <section class="lp-section" id="how">
         <div class="ui-wrap">
           <div class="lp-head"><h2>How it works</h2><p>Ten minutes to set up, then a few taps a month.</p></div>
-          <ol class="lp-steps"><li class="ui-card lp-step"><h3>Add your rentals</h3><p class="muted">Purchase price, mortgage, today's value. Good Landlord works out payments, interest and equity for you.</p></li><li class="ui-card lp-step"><h3>Record money in and out</h3><p class="muted">Mark rent paid in one tap; file each expense under a tax category so the year-end summary writes itself.</p></li><li class="ui-card lp-step"><h3>Send each tenant their link</h3><p class="muted">They write and ask for repairs there. You move requests along; every date is on record for both of you.</p></li></ol>
+          <ol class="lp-steps"><li class="lp-step"><h3>Add your rentals</h3><p class="muted">Purchase price, mortgage, today's value. Good Landlord works out payments, interest and equity for you.</p></li><li class="lp-step"><h3>Import, or tap</h3><p class="muted">Drop in a bank statement or mark rent paid in one tap. The year-end summary writes itself.</p></li><li class="lp-step"><h3>Send each tenant their link</h3><p class="muted">They write and ask for repairs there. You move requests along; every date is on record for both of you.</p></li></ol>
         </div>
       </section>
 
@@ -61,10 +77,20 @@
         </div>
       </section>
 
+      <section class="lp-section" id="price" anvil:name="price_part">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>One unit free. All of them for one price.</h2><p>No subscription, no price per unit.</p></div>
+          <div class="lp-price">
+            <div><h3>One unit</h3><p class="lp-amount">Free</p><p class="muted">Everything for one rental unit: rent, expenses, receipts, statement import, tax summary, the tenant's record.</p></div>
+            <div><h3>Every unit you own</h3><p class="lp-amount"><span anvil:dom-node="price"></span> <small>once</small></p><p class="muted">Unlimited units, and the accountant pack: the whole year in one file, with a summary per property and every receipt.</p></div>
+          </div>
+        </div>
+      </section>
+
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="lp-head"><h2>Questions</h2></div>
-          <div class="lp-faq"><details><summary>Is it free?</summary><p>Yes. Good Landlord is free to use, with no ads.</p></details><details><summary>Does my tenant need to sign up?</summary><p>No. You send them a private link. Whoever has the link can read and write in that tenancy's record, so send it only to your tenant. You can make a new link at any time, which stops the old one.</p></details><details><summary>Can anyone delete or change a message?</summary><p>No. There's no edit or delete button for anyone, landlord included. Each entry is sealed with a SHA-256 fingerprint of its text, its time and the entry before it, so a change made behind the scenes would show up as a broken seal. Both sides can download the whole record.</p></details><details><summary>Is this tax advice?</summary><p>No. It sorts what you record into the usual rental-income lines so you (or your accountant) can fill the forms faster. Rules differ by country and situation.</p></details><details><summary>What does my tenant see?</summary><p>Their own lease (rent, due day, deposit), the messages and requests, the rent you recorded as received, and your response badges. Never your other properties, costs or numbers.</p></details><details><summary>Can I try it first?</summary><p>Yes. Open the tenant demo below without an account, or sign up and load the sample portfolio: three fictional rentals with tenants, rent, repairs and a mortgage renewal coming up.</p></details></div>
+          <div class="lp-faq"><details><summary>Is it free?</summary><p anvil:dom-node="faq_free">Yes. Good Landlord is free to use, with no ads.</p></details><details><summary>Do you connect to my bank?</summary><p>No. You download a statement (CSV, OFX or QFX) from your bank and drop it in. It is read on your own device, you check the lines, and only the ones you approve are saved to your ledger.</p></details><details><summary>Does my tenant need to sign up?</summary><p>No. You send them a private link. Whoever has the link can read and write in that tenancy's record, so send it only to your tenant. You can make a new link at any time, which stops the old one.</p></details><details><summary>Can anyone delete or change a message?</summary><p>No. There's no edit or delete button for anyone, landlord included. Each entry is sealed with a SHA-256 fingerprint of its text, its time and the entry before it, so a change made behind the scenes would show up as a broken seal. Both sides can download the whole record.</p></details><details><summary>Is this tax advice?</summary><p>No. It sorts what you record into the usual rental-income lines so you (or your accountant) can fill the forms faster. Rules differ by country and situation.</p></details><details><summary>What does my tenant see?</summary><p>Their own lease (rent, due day, deposit), the messages and requests, the rent you recorded as received, and your response badges. Never your other properties, costs or numbers.</p></details><details><summary>Can I try it first?</summary><p>Yes. Open the tenant demo above without an account, or sign up and load the sample portfolio: three fictional rentals with tenants, rent, repairs and a mortgage renewal coming up.</p></details></div>
         </div>
       </section>
 

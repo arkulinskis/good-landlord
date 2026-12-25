@@ -172,6 +172,19 @@ def rent_text(s):
     return {"due": "Due today", "none": "No rent this month"}.get(s["state"]) or "Due in " + state.plural(-s["days"], "day")
 
 
+def unit_ok(new_property=True, property_id=None):
+    """One rental unit is free, more need lifetime access (Portfolio.room_for_one_more decides on the server; this shows
+    the offer before a form is filled in). Samples don't count; people from before payments keep what they had."""
+    from . import lifetime
+    d = _d["data"]
+    if not new_property:
+        p = prop(property_id) or {}
+        first = not any(t["property_id"] == property_id and t["status"] == "active" for t in d["tenancies"])
+        if p.get("demo") or first:
+            return True
+    return d.get("units_used", 0) < 1 or lifetime.gate("More than one rental unit", was_free=True)
+
+
 def books():
     return (_d["data"] or {}).get("books") or {"ready": False, "regular": [], "rules": []}
 

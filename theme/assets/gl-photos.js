@@ -38,6 +38,7 @@
   }
 
   window.GLPhotos = {
+    shrink: shrink,
     pick: function (max) {
       return new Promise(function (resolve) {
         var input = document.createElement('input'), done = false;

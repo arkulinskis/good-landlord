@@ -1,0 +1,13 @@
+---
+custom_component: true
+help_text: |-
+  Photos or PDFs kept on a ledger entry.
+toolbox_item:
+  group: Good Landlord
+  title: Receipts
+---
+<div class="rc">
+  <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="Good_Landlord.Items.ReceiptChip" prop:role='["rc-list"]'></anvil-component>
+  <div class="ui-row"><anvil-component type="Button" name="add_button" prop:text="Add a receipt" prop:role='["btn", "btn-sm", "ic-camera"]'></anvil-component><span class="ui-hint" anvil:dom-node="hint">Photo or PDF. Only you can see it.</span></div>
+  <p class="ui-hint" anvil:dom-node="status"></p>
+</div>

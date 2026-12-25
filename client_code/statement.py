@@ -360,7 +360,8 @@ def sort(lines, pf):
             e = near[0]["e"]
             s.update(group="have", category=e["category"], property_id=e.get("property_id"), why="In your ledger on " + e["date"])
             continue
-        rule = rules.get(s["needle"]) if len(s["needle"]) >= 3 else None
+        needle = str(s["needle"] or "")
+        rule = rules.get(needle) if len(needle) >= 3 else None
         if rule and rule["category"] == "skip":
             s.update(group="out", category="skip", why="You left this out before")
             continue

@@ -17,6 +17,8 @@ class Property(PropertyTemplate):
         self.pid = args[0] if args else ""
         self.entries_panel.add_event_handler("x-entry", self._entry)
         self.mort_panel.add_event_handler("x-edit-mortgage", self._edit_mortgage)
+        self.unit.add_event_handler("x-unit-paid", self._unit_paid)
+        self.unit.add_event_handler("x-unit-add", self._unit_add)
         self.chart.plot(lambda el: gl.draw("drawPropChart", el, self.pid))
         self._draw(load=True)
 
@@ -33,7 +35,8 @@ class Property(PropertyTemplate):
         m = gl.metrics(p["id"])
         kind = gl.KIND_LABEL.get(p["kind"], "")
         self.archived_banner.visible = bool(p.get("archived"))
-        self.house.show(door=p["door"], kind=p["kind"], glow=m["glow"], smoke=m["cashMonthly"] > 0, size=110)
+        self.unit.visible = not p.get("archived")
+        self.unit.show([dict(gl.building(p), smoke=m["cashMonthly"] > 0)], gl.month_name(gl.today()[:7]).split(" ")[0].capitalize() + " rent")
         self.title.text = p["name"]
         state.heading(self.title, 1)
         bits = [kind + " · " + state.plural(p["units"], "unit") + (" · sample" if p.get("demo") else "")]
@@ -69,6 +72,18 @@ class Property(PropertyTemplate):
         self.unarchive_button.visible = bool(p.get("archived"))
         self.chart.redraw()
 
+    def _unit_paid(self, unit, button=None, **event_args):
+        if button is not None:
+            button.enabled = False
+        if state.call("mark_rent_paid", unit["id"], gl.today()[:7], unit["left"], None):
+            state.toast("Rent recorded for " + unit["who"], "ok")
+            self._draw(load=True)
+        elif button is not None:
+            button.enabled = True
+
+    def _unit_add(self, property_id, **event_args):
+        self.add_tenant_click()
+
     def _dialog(self, form):
         return alert(form, buttons=[], role="app-dialog", large=True, dismissible=True)
 
@@ -99,6 +114,8 @@ class Property(PropertyTemplate):
 
     @handle("add_tenant", "click")
     def add_tenant_click(self, **event_args):
+        if not gl.unit_ok(new_property=False, property_id=self.pid):
+            return
         r = self._dialog(TenancyForm(property_id=self.pid))
         if r:
             state.toast("Record opened", "ok")

@@ -7,19 +7,19 @@
         <div class="gl-banner" anvil:name="archived_banner"><i class="ic ic-info"></i><span class="gl-banner-t">This property is archived: it's left out of your totals.</span>
           <anvil-component type="Button" name="unarchive_top" prop:text="Bring it back" prop:role='["btn", "btn-sm"]'></anvil-component></div>
         <div class="pp-head">
-          <anvil-component type="Good_Landlord.Components.House" name="house" prop:size="110"></anvil-component>
           <div><anvil-component type="Label" name="title" prop:role='["pp-title"]'></anvil-component><p class="muted pp-sub" anvil:dom-node="sub"></p></div>
           <div class="ui-row acts">
             <anvil-component type="Button" name="edit_button" prop:text="Edit" prop:role='["btn", "ic-edit"]'></anvil-component>
             <a class="ui-btn primary" href="#deal" anvil:dom-node="deal_link"><i class="ic ic-chart"></i>Deal check</a>
           </div>
         </div>
-        <div class="gl-kpis">
-          <div class="gl-kpi"><div class="lbl"><i class="ic ic-home"></i>Worth today</div><anvil-component type="Label" name="k_value" prop:role='["kpi-val"]'></anvil-component><div class="sub" anvil:dom-node="k_value_sub"></div></div>
-          <div class="gl-kpi"><div class="lbl"><i class="ic ic-percent"></i>Mortgage owed</div><anvil-component type="Label" name="k_owed" prop:role='["kpi-val"]'></anvil-component><div class="sub" anvil:dom-node="k_owed_sub"></div></div>
-          <div class="gl-kpi"><div class="lbl"><i class="ic ic-key"></i>Equity</div><anvil-component type="Label" name="k_equity" prop:role='["kpi-val"]'></anvil-component><div class="sub" anvil:dom-node="k_equity_sub"></div></div>
-          <div class="gl-kpi"><div class="lbl"><i class="ic ic-coins"></i>Cash flow</div><anvil-component type="Label" name="k_cash" prop:role='["kpi-val"]'></anvil-component><div class="sub" anvil:dom-node="k_cash_sub"></div></div>
-        </div>
+        <anvil-component type="Good_Landlord.Components.Building" name="unit"></anvil-component>
+        <dl class="hm-nums four">
+          <div><dt>Worth today</dt><dd><anvil-component type="Label" name="k_value" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub" anvil:dom-node="k_value_sub"></dd></div>
+          <div><dt>Mortgage owed</dt><dd><anvil-component type="Label" name="k_owed" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub" anvil:dom-node="k_owed_sub"></dd></div>
+          <div><dt>Equity</dt><dd><anvil-component type="Label" name="k_equity" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub" anvil:dom-node="k_equity_sub"></dd></div>
+          <div><dt>Cash flow</dt><dd><anvil-component type="Label" name="k_cash" prop:role='["kpi-val"]'></anvil-component></dd><dd class="sub" anvil:dom-node="k_cash_sub"></dd></div>
+        </dl>
         <div class="pp-grid">
           <div class="ui-stack">
             <div class="ui-card">

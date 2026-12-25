@@ -1,0 +1,61 @@
+---
+custom_component: true
+help_text: |-
+  Reads a bank CSV or OFX file in the browser, sorts it and saves the ticked lines.
+toolbox_item:
+  group: Good Landlord
+  title: Statement import
+---
+<div class="im">
+  <div class="ui-note" anvil:name="off_note">Statement import isn't switched on yet: the app's new database tables are missing.</div>
+  <div anvil:name="start_part">
+    <div class="im-start">
+      <div class="im-drop" anvil:dom-node="drop">
+        <i class="ic ic-inbox" aria-hidden="true"></i>
+        <h2>Drop your bank statement here</h2>
+        <p class="muted">CSV, OFX or QFX, from any bank or card.</p>
+        <div class="ui-row">
+          <anvil-component type="Button" name="pick_button" prop:text="Choose a file" prop:role='["btn", "btn-primary", "ic-search"]'></anvil-component>
+          <anvil-component type="Button" name="sample_button" prop:text="Try an example" prop:role='["btn", "ic-sparkle"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="error_label" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+      </div>
+      <ul class="im-why">
+        <li><i class="ic ic-lock"></i><span><b>No bank login.</b> The file is read on your device. Only the lines you approve are saved.</span></li>
+        <li><i class="ic ic-users"></i><span><b>Rent finds its tenant.</b> By amount and name, part payments too, with a receipt in their record.</span></li>
+        <li><i class="ic ic-copy"></i><span><b>No doubles, no gaps.</b> Lines you already have are spotted, and two real charges on one day both count.</span></li>
+      </ul>
+    </div>
+    <p class="small muted im-rules" anvil:name="rules_line"><span anvil:dom-node="rules_text"></span> <anvil-component type="Button" name="forget_button" prop:text="Forget them" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></p>
+  </div>
+
+  <div anvil:name="review_part">
+    <div class="im-head"><div><h2 anvil:dom-node="total"></h2><p class="small muted" anvil:dom-node="file"></p></div>
+      <div class="ui-row"><anvil-component type="Button" name="flip_button" prop:text="Swap in and out" prop:role='["btn", "btn-sm", "btn-ghost", "ic-refresh"]'></anvil-component>
+        <anvil-component type="Button" name="cancel_button" prop:text="Start over" prop:role='["btn", "btn-sm", "btn-ghost", "ic-x"]'></anvil-component></div></div>
+    <p class="ui-note" anvil:name="example_note">This is an example made from your own tenants. Look around: it can't be saved.</p>
+    <p class="ui-note" anvil:name="order_note"><span anvil:dom-node="order"></span> <anvil-component type="Button" name="order_button" prop:text="Swap day and month" prop:role='["btn", "btn-sm"]'></anvil-component></p>
+    <p class="small muted" anvil:name="unread_note"><span anvil:dom-node="unread"></span></p>
+    <div class="im-bar" aria-hidden="true"><span class="ask" anvil:dom-node="bar_ask"></span><span class="ready" anvil:dom-node="bar_ready"></span><span class="have" anvil:dom-node="bar_have"></span><span class="out" anvil:dom-node="bar_out"></span></div>
+    <div class="im-tabs" role="group" aria-label="Lines to show">
+      <button type="button" data-g="ask" class="ask" anvil:dom-node="tab_ask" anvil:on-dom:click="self.tab_click"><b anvil:dom-node="n_ask"></b> Need you</button>
+      <button type="button" data-g="ready" class="ready" anvil:dom-node="tab_ready" anvil:on-dom:click="self.tab_click"><b anvil:dom-node="n_ready"></b> Ready</button>
+      <button type="button" data-g="have" class="have" anvil:dom-node="tab_have" anvil:on-dom:click="self.tab_click"><b anvil:dom-node="n_have"></b> Already there</button>
+      <button type="button" data-g="out" class="out" anvil:dom-node="tab_out" anvil:on-dom:click="self.tab_click"><b anvil:dom-node="n_out"></b> Left out</button>
+    </div>
+    <p class="small muted" anvil:dom-node="hint"></p>
+    <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Good_Landlord.Items.StatementRow" prop:role='["im-rows"]'></anvil-component>
+    <p class="muted im-none" anvil:name="empty_note">Nothing in this group.</p>
+    <anvil-component type="Button" name="more_button" prop:text="Show more" prop:role='["btn", "btn-sm"]'></anvil-component>
+    <div class="im-foot">
+      <div><b class="num" anvil:dom-node="ready_sum"></b><span class="small muted" anvil:dom-node="left_note"></span></div>
+      <anvil-component type="CheckBox" name="remember_box" prop:text="Remember my choices" prop:checked="true"></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+
+  <div class="im-done" anvil:name="done_part">
+    <i class="ic ic-check" aria-hidden="true"></i><h2 anvil:dom-node="done_title"></h2><p class="muted" anvil:dom-node="done_text"></p>
+    <div class="ui-row"><a class="ui-btn primary" href="#money/ledger">See the ledger</a><anvil-component type="Button" name="again_button" prop:text="Import another" prop:role='["btn"]'></anvil-component></div>
+  </div>
+</div>

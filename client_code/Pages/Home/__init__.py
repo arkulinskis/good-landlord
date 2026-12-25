@@ -4,6 +4,7 @@ from ._anvil_designer import HomeTemplate
 from ... import gl, router, state
 from ...Dialogs.EntryForm import EntryForm
 from ...Dialogs.PropertyForm import PropertyForm
+from ...Dialogs.TenancyForm import TenancyForm
 
 
 def hello(name):
@@ -15,7 +16,7 @@ def hello(name):
 def attention(d):
     """New requests, unread messages, rent not recorded, renewals soon, visits this week."""
     items, today = [], gl.today()
-    ym, day = today[:7], int(today[8:10])
+    ym = today[:7]
     for k in d["tasks"]:
         if k["status"] == "requested":
             urgent = k.get("priority") == "urgent"
@@ -30,12 +31,17 @@ def attention(d):
     for t in d["tenancies"]:
         if t["status"] != "active":
             continue
-        paid = any(e.get("tenancy_id") == t["id"] and e["category"] == "rent" and e.get("rent_month") == ym for e in d["ledger"])
-        if paid or day < t["due_day"]:
+        s = gl.rent_state(t, ym)
+        if s["state"] not in ("late", "due", "part") or s["days"] < 0:
             continue
-        late = day - t["due_day"]
-        items.append({"go": "#money/rent", "icon": "receipt", "cls": "bad" if late > 5 else "warn", "t": "Rent not recorded: " + t["tenant_name"],
-                      "s": gl.money(t["rent"]) + " was due " + ("today" if late == 0 else state.plural(late, "day") + " ago") + " · " + t["property_name"]})
+        late = s["days"]
+        items.append({"go": "#money/rent", "icon": "receipt", "cls": "bad" if late > 5 else "warn",
+                      "t": ("Rest of the rent: " if s["got"] else "Rent not recorded: ") + t["tenant_name"],
+                      "s": gl.money(s["left"]) + " was due " + ("today" if late == 0 else state.plural(late, "day") + " ago") + " · " + t["property_name"]})
+    due = gl.regular_due()
+    if due:
+        items.append({"go": "#money/regular", "icon": "refresh", "cls": "", "t": state.plural(len(due), "regular cost") + " to confirm",
+                      "s": gl.money(sum(r["amount"] for r in due)) + " · " + ", ".join([r["memo"] for r in due][:3])})
     for r in gl.vm("renewalsVM"):
         p = gl.prop(r["property_id"])
         items.append({"go": router.href("deal", r["property_id"], "mortgage"), "icon": "percent", "cls": "warn" if r["days"] < 45 else "",
@@ -73,11 +79,13 @@ def attention(d):
 
 
 class Home(HomeTemplate):
-    """#home (Operate): the landlord's street of houses (windows glow with cash flow), the four numbers that matter,
-    what needs attention, property cards, response badges. Empty state: add a property or load the sample."""
+    """#home (Operate): the landlord's buildings cut open (each unit shows this month's rent and its repairs) with the
+    same units as a list, the three numbers that matter, what needs attention, the properties, response badges. Empty state: add a property or load the sample."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
+        self.street.add_event_handler("x-unit-paid", self._unit_paid)
+        self.street.add_event_handler("x-unit-add", self._unit_add)
         self._draw()
 
     def _draw(self):
@@ -96,17 +104,13 @@ class Home(HomeTemplate):
         self.date_line.text = str(gl.window_today_long())
         self.sample_banner.visible = bool(d.get("has_sample"))
         ms = [gl.metrics(p["id"]) for p in props]
-        self.street_panel.items = [{"id": p["id"], "name": p["name"], "door": p["door"], "kind": p["kind"], "glow": m["glow"],
-                                    "smoke": m["cashMonthly"] > 0} for p, m in zip(props, ms)]
-        ym = gl.today()[:7]
-        expected = sum(t["rent"] for t in d["tenancies"] if t["status"] == "active")
-        collected = sum(e["amount"] for e in d["ledger"] if e["category"] == "rent" and e.get("rent_month") == ym)
+        self.street.visible = bool(props)
+        self.street.show([dict(gl.building(p), smoke=m["cashMonthly"] > 0) for p, m in zip(props, ms)],
+                         gl.month_name(gl.today()[:7]).split(" ")[0].capitalize() + " rent")
         cash = sum(m["cashMonthly"] for m in ms)
         equity = sum(m["equity"] for m in ms)
         profit = sum(m["profit"] for m in ms)
         invested = sum(m["invested"] for m in ms)
-        self.k_rent.text = gl.money(collected)
-        self.dom_nodes["k_rent_sub"].textContent = "of " + gl.money(expected) + " expected"
         self.k_cash.text = gl.signed(cash)
         self.k_cash.role = ["kpi-val", gl.tone(cash)]
         self.k_equity.text = gl.money(equity, short=True)
@@ -119,6 +123,8 @@ class Home(HomeTemplate):
         self.archived_note.visible = hidden > 0
         att = attention(d)
         self.att_panel.items = att[:8]
+        self.att_more.text = "and %d more" % (len(att) - 8) if len(att) > 8 else ""
+        self.att_more.visible = len(att) > 8
         self.calm.visible = not att
         b = gl.badges(d.get("stats"))
         self.badges_panel.items = [{"icon": i, "text": t} for i, t in b]
@@ -126,7 +132,23 @@ class Home(HomeTemplate):
         self.no_badges.visible = not b
 
     # ---- actions
+    def _unit_paid(self, unit, button=None, **event_args):
+        if button is not None:
+            button.enabled = False
+        if state.call("mark_rent_paid", unit["id"], gl.today()[:7], unit["left"], None):
+            state.toast("Rent recorded for " + unit["who"], "ok")
+            self._draw()
+        elif button is not None:
+            button.enabled = True
+
+    def _unit_add(self, property_id, **event_args):
+        r = alert(TenancyForm(property_id=property_id), buttons=[], role="app-dialog", large=True, dismissible=True)
+        if r:
+            router.go("tenancy", r["tenancy"]["id"], "share")
+
     def _add_property(self):
+        if not gl.unit_ok():
+            return
         r = alert(PropertyForm(), buttons=[], role="app-dialog", large=True, dismissible=True)
         if r:
             state.toast("Property added", "ok")
@@ -138,9 +160,6 @@ class Home(HomeTemplate):
 
     @handle("add_prop_empty", "click")
     def add_prop_empty_click(self, **event_args):
-        self._add_property()
-
-    def add_house_click(self, event):
         self._add_property()
 
     @handle("add_entry", "click")

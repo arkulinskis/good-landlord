@@ -1,0 +1,21 @@
+---
+custom_component: true
+help_text: |-
+  Checklist for the tax year and the .zip for the accountant.
+toolbox_item:
+  group: Good Landlord
+  title: Year-end pack
+---
+<div class="pk">
+  <div class="pk-check">
+    <h2 anvil:dom-node="title"></h2><p class="muted small" anvil:dom-node="score"></p>
+    <anvil-component type="RepeatingPanel" name="checks_panel" prop:item_template="Good_Landlord.Items.CheckRow"></anvil-component>
+  </div>
+  <div class="pk-box">
+    <div class="pk-art" aria-hidden="true"><span class="s3"></span><span class="s2"></span><span class="s1"><i class="ic ic-receipt"></i></span></div>
+    <h2>One file for the whole year</h2>
+    <p class="muted" anvil:dom-node="inside"></p>
+    <anvil-component type="Button" name="zip_button" prop:text="Download the pack" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+    <p class="ui-hint" anvil:name="price_note"><i class="ic ic-lock"></i> Part of lifetime access. The checklist, the CSV and printing stay free.</p>
+  </div>
+</div>

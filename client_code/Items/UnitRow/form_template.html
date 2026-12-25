@@ -1,0 +1,17 @@
+<div class="bd-u-w">
+  <h3 class="bd-u-head" anvil:dom-node="head"><a anvil:dom-node="head_link"><span anvil:dom-node="head_name"></span></a></h3>
+  <button type="button" class="bd-u" anvil:dom-node="btn" anvil:on-dom:click="self.btn_click">
+    <span class="bd-dot" anvil:dom-node="dot"><i class="ic" anvil:dom-node="icon" aria-hidden="true"></i></span>
+    <span class="bd-n"><b anvil:dom-node="unit"></b><span anvil:dom-node="who"></span></span>
+    <span class="bd-i"><i class="ic ic-wrench" anvil:dom-node="wrench" role="img" aria-label="Open repair"></i><i class="ic ic-mail" anvil:dom-node="mail" role="img" aria-label="New message"></i></span>
+    <span class="bd-t" anvil:dom-node="text"></span>
+  </button>
+  <div class="bd-more" anvil:name="more">
+    <p class="small" anvil:dom-node="note"></p>
+    <div class="ui-row">
+      <anvil-component type="Button" name="paid_button" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
+      <anvil-component type="Button" name="add_button" prop:text="Add a tenant" prop:role='["btn", "btn-sm", "btn-primary", "ic-plus"]'></anvil-component>
+      <a class="ui-btn sm" anvil:dom-node="record"><i class="ic ic-chat"></i><span anvil:dom-node="record_text"></span></a>
+    </div>
+  </div>
+</div>

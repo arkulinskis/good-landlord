@@ -1,0 +1,29 @@
+---
+custom_component: true
+help_text: |-
+  Costs that come back every month or year: proposed when due, written when confirmed.
+toolbox_item:
+  group: Good Landlord
+  title: Regular costs
+---
+<div class="rg">
+  <div class="ui-note" anvil:name="off_note">Regular costs aren't switched on yet: the app's new database tables are missing.</div>
+  <div anvil:name="on_part">
+    <section class="rg-due" anvil:name="due_part">
+      <h2>Due now</h2><p class="muted small">Change an amount if this one was different. Nothing is written until you confirm.</p>
+      <anvil-component type="RepeatingPanel" name="due_panel" prop:item_template="Good_Landlord.Items.DueRow"></anvil-component>
+      <anvil-component type="Button" name="confirm_button" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </section>
+    <p class="rg-clear" anvil:name="clear_note"><i class="ic ic-check"></i> Nothing due right now.</p>
+    <section>
+      <div class="ui-row between"><h2>Your regular costs</h2><anvil-component type="Button" name="add_button" prop:text="Add one" prop:role='["btn", "ic-plus"]'></anvil-component></div>
+      <p class="muted small" anvil:dom-node="month"></p>
+      <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="Good_Landlord.Items.RegularRow"></anvil-component>
+      <p class="muted" anvil:name="none_note">Insurance, condo fees, property tax: add a cost once and it's proposed each time it's due.</p>
+    </section>
+    <section anvil:name="ideas_part">
+      <h2>Looks regular</h2><p class="muted small">These already come back in your ledger.</p>
+      <anvil-component type="RepeatingPanel" name="ideas_panel" prop:item_template="Good_Landlord.Items.RegularRow"></anvil-component>
+    </section>
+  </div>
+</div>

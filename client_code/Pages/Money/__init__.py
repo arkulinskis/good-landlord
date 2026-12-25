@@ -4,18 +4,19 @@ from ._anvil_designer import MoneyTemplate
 from ... import gl, router, state
 from ...Dialogs.EntryForm import EntryForm
 
-TABS = ["ledger", "rent", "tax"]
+TABS = ["ledger", "import", "regular", "rent", "tax"]
 
 
 class Money(MoneyTemplate):
-    """#money/ledger[/<propertyId>] (filter, add, edit, CSV), #money/rent (who paid this month, mark paid: the ledger
+    """#money/ledger[/<propertyId>] (filter, find, add, edit, CSV), #money/import (Components/ImportPanel: a bank statement),
+    #money/regular (Components/RegularPanel: costs that come back), #money/rent (who paid this month, mark paid: the ledger
     row + a receipt in the tenant's record), #money/tax (claimable expenses by category + mortgage interest worked out
-    from the loan, printable)."""
+    from the loan, printable) with the year-end pack (Components/PackPanel)."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.tab = args[0] if args and args[0] in TABS else "ledger"
-        self.f = {"prop": (args[1] if len(args) > 1 else None) or state.store_get("money.prop", "") or "", "year": "", "kind": "all", "cat": ""}
+        self.f = {"prop": (args[1] if len(args) > 1 else None) or state.store_get("money.prop", "") or "", "year": "", "kind": "all", "cat": "", "find": ""}
         self.rent_month: str = ""
         self.tax_year: str = ""
         for name in TABS:
@@ -23,8 +24,19 @@ class Money(MoneyTemplate):
         self.months_panel.add_event_handler("x-entry", self._entry)
         self.rent_panel.add_event_handler("x-entry", self._entry)
         self.rent_panel.add_event_handler("x-paid", self._paid)
+        self.import_part.add_event_handler("x-saved", self._saved)
+        self.regular_part.add_event_handler("x-saved", self._saved)
+        state.set_control_attr(self.find_box, "aria-label", "Find an entry")
         gl.load()
         self._redraw()
+
+    def _saved(self, **event_args):
+        self._count()
+
+    def _count(self):
+        n = len(gl.regular_due())
+        self.regular_count.visible = n > 0
+        self.dom_nodes["regular_n"].textContent = str(n)
 
     # ---- helpers
     def _years(self):
@@ -39,7 +51,14 @@ class Money(MoneyTemplate):
     def _redraw(self):
         d = gl.data()
         none = not d["properties"]
-        self.no_props.visible = none and self.tab == "ledger"
+        self._count()
+        self.no_props.visible = none and self.tab in ("ledger", "import", "regular")
+        self.import_part.visible = self.tab == "import" and not none
+        self.regular_part.visible = self.tab == "regular" and not none
+        if self.import_part.visible:
+            self.import_part.load()
+        if self.regular_part.visible:
+            self.regular_part.load()
         self.ledger_part.visible = self.tab == "ledger" and not none
         self.rent_part.visible = self.tab == "rent"
         self.tax_part.visible = self.tab == "tax"
@@ -71,7 +90,7 @@ class Money(MoneyTemplate):
             state.set_control_attr(box, "aria-label", name)
         for el, key in ((self.k_all, "all"), (self.k_in, "income"), (self.k_out, "expense")):
             el.classes["on"] = f["kind"] == key
-        rows = self._rows()
+        rows = [e for e in self._rows() if self._found(e)]
         inc = sum(e["amount"] for e in rows if e["kind"] == "income")
         out = sum(e["amount"] for e in rows if e["kind"] != "income")
         self.s_in.text = gl.money(inc)
@@ -87,6 +106,19 @@ class Money(MoneyTemplate):
             groups[k].append(e)
         self.months_panel.items = [{"ym": k, "entries": groups[k]} for k in order]
         self.no_rows.visible = not order
+
+    def _found(self, e):
+        want = self.f["find"].lower().split()
+        if not want:
+            return True
+        t = gl.tenancy(e.get("tenancy_id")) or {}
+        hay = " ".join([e.get("memo") or "", gl.category(e["category"])["label"], t.get("tenant_name") or "", "%.2f" % e["amount"], e["date"]]).lower()
+        return all(w in hay for w in want)
+
+    @handle("find_box", "change")
+    def find_box_change(self, **event_args):
+        self.f["find"] = self.find_box.text or ""
+        self._ledger()
 
     @handle("f_prop", "change")
     def f_prop_change(self, **event_args):
@@ -130,11 +162,12 @@ class Money(MoneyTemplate):
         expected, got, rows = 0, 0, []
         for t in tens:
             paid = next((e for e in d["ledger"] if e.get("tenancy_id") == t["id"] and e["category"] == "rent" and e.get("rent_month") == rm), None)
-            expected += t["rent"]
-            if paid:
-                got += paid["amount"]
-            due = "%s-%02d" % (rm, t["due_day"])
-            rows.append({"t": t, "paid": paid, "days": gl.days_between(due, gl.today())})
+            s = gl.rent_state(t, rm)
+            if s["state"] == "none":
+                continue  # not living here that month
+            expected += s["due"]
+            got += min(s["got"], s["due"]) if s["due"] else s["got"]
+            rows.append({"t": t, "paid": paid, "s": s})
         self.month_label.text = gl.month_name(rm)
         state.heading(self.month_label, 2)
         self.this_month.visible = rm != gl.today()[:7]
@@ -172,10 +205,10 @@ class Money(MoneyTemplate):
     def this_month_click(self, **event_args):
         self._step_month(0)
 
-    def _paid(self, tenancy, button=None, **event_args):
+    def _paid(self, tenancy, amount=None, button=None, **event_args):
         if button is not None:
             button.enabled = False
-        r = state.call("mark_rent_paid", tenancy["id"], self.rent_month, tenancy["rent"], None)
+        r = state.call("mark_rent_paid", tenancy["id"], self.rent_month, amount, None)
         if r:
             state.toast("Rent recorded for " + tenancy["tenant_name"], "ok")
             gl.load()
@@ -201,6 +234,7 @@ class Money(MoneyTemplate):
         by = {}
         for e in rows:
             by[e["category"]] = by.get(e["category"], 0) + e["amount"]
+        self.pack_part.load(ty)
         ti = gl.vm("taxInterestVM", ty, f["prop"] or None)
         interest = ti["rows"]
         income_rows = [c for c in d["categories"] if c["kind"] == "income" and by.get(c["id"])]
