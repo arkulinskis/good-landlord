@@ -38,6 +38,12 @@ class Money(MoneyTemplate):
         self.regular_count.visible = n > 0
         self.dom_nodes["regular_n"].textContent = str(n)
 
+    def after_open(self):
+        """On a phone the tabs scroll sideways: bring the open one into view (the page itself doesn't move)."""
+        on = window.document.querySelector(".ui-tabs a.on")
+        if on:
+            on.parentElement.scrollLeft = max(0, on.offsetLeft - on.parentElement.offsetLeft - 60)
+
     # ---- helpers
     def _years(self):
         ys = {gl.today()[:4]}
