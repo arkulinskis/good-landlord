@@ -49,6 +49,9 @@ form, and the Privacy & Terms page.
   *Mortgage*: payment, owed, interest/principal so far, renewal countdown, interest vs principal by year (stacked
   bars), **rate at renewal** slider. Quick ratios (cap rate, cash-on-cash, rent-to-value). "Keep these estimates" saves
   value/growth/selling %. Free **calculator** for deals not yet bought.
+- **Leases** (`#tenants/leases`, and the Rent | Leases switch above the street on Home): the 3D street coloured by lease state,
+  what the next renewals would bring at a chosen raise against one empty month, and an 18-month timeline with the
+  "send the offer by" mark; "Plan" opens the renewal offer with that raise filled in.
 - **Tenants** (`#tenants`, `#tenants/requests`): tenancy cards (last message, unread, open requests, copy link, open
   record) and a requests board (New / Seen / Scheduled / In progress / Done in 30 days).
 - **Tenancy record** (`#tenancy/<id>[/share]`): the sealed thread (messages + every request move, rent receipt and

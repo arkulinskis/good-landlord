@@ -201,3 +201,10 @@ Sign-up keeps the tick box (`legal.consent_field()` in Pages/Auth). Feedback = P
 - Client and server modules share ONE Python package: a server module can't have the same name as a client
   package or module (server `Items.py` + client `Items/` = "Cannot resolve imported module"). The template's example
   server module is `ExampleItems.py` for that reason.
+
+## Leases view (New Dawn, 2026-12-25)
+- `gl.lease_state(tenancy)` gives act / plan / wait / set / open with its text and offer-by date (`NOTICE_DAYS` = 60); `gl.lease_building(p)`
+  turns a property into scene units (`lease_*` states in `theme/assets/gl-nd.js`). All client side: no table or server call of its own.
+- `Components/LeasesPanel` + `Items/LeaseRow` = `#tenants/leases`; Home's switch shows the same through `Building.show(...)`.
+  Open the offer dialog with `RenewalPlan.plan(tenancy, pct)`; it returns after the offer is sealed in the record.
+- Browser Python writes `"%g" % -2` as `-02`: format the absolute value and add the sign yourself.
