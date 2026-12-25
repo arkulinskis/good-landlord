@@ -168,6 +168,16 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - `#calculator` = Pages/Calculator, public, no server call (GL.calcVM / drawCalc); browser key `goodlandlord.calc.public`.
   `state.store_get` returns a JavaScript object: read it with `.get(key)`, never `.items()`.
 
+## The building, the books, the pack (New Dawn, 2026-12-25)
+- `Components/Building` + `theme/assets/gl-nd.js` (`GLScene.mount/still`) take `gl.building(p, month)` dicts; `gl.rent_state(t, month)`
+  is the ONE place that says paid / part / late / due / soon / none. Rent rows, Home and the pack all use it.
+- `server_code/Books.py`: receipts, regular costs, import, rules, `pack_files`. New tables `receipts`, `regular_costs`, `import_rules`;
+  `Books.ready()` is False until the schema is accepted, and the panels say so.
+- `client_code/statement.py` is pure Python (run it outside Anvil to try a new bank format). Lines are never dropped silently:
+  every one lands in a group. `settle_regular` needs the exact due date, so nothing is written twice.
+- Paid: `Portfolio.room_for_one_more` (second unit, was_free) and `Books.pack_files`. CSV, print, import and receipts stay free.
+- Screenshots of member pages: `tools/ui/seed.js` signs up and loads the sample.
+
 ## Gotchas
 
 - The local App Server (1.18) lags hosted Anvil: no `HtmlComponent.attrs` (use state.set_attr), `Notification(role=)`

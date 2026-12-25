@@ -57,6 +57,7 @@ class Landing(LandingTemplate):
             price = "$%d" % lifetime.status().get("price", 0)
             self.price_part.visible = True
             self.dom_nodes["price"].textContent = price
+            self.dom_nodes["proof_free"].textContent = "One unit free"
             self.dom_nodes["faq_free"].textContent = ("One rental unit is free, with everything in it and no ads. If you own more, it is " + price +
                                                       " once for every unit and the accountant pack. No subscription.")
 

@@ -485,17 +485,27 @@ before = len(call("get_portfolio")["ledger"])
 bad(call("import_lines", [line, dict(line, date="nonsense")]))
 assert len(call("get_portfolio")["ledger"]) == before, "a bad line stops the whole batch before anything is written"
 assert len(call("get_portfolio")["books"]["rules"]) == 1
-first = (anvil_now := M["Common"].now().date()).replace(day=1).isoformat() if "Common" in M else None
-if first:
-    ok(call("save_regular", {"property_id": p0, "category": "insurance", "amount": 90, "memo": "Insurance", "every": 1, "next_due": first}))
-    reg = call("get_portfolio")["books"]["regular"][0]
-    item = [{"id": reg["id"], "date": reg["next_due"], "amount": 95}]
-    assert ok(call("settle_regular", item))["added"] == 1
-    assert ok(call("settle_regular", item))["added"] == 0, "the same month can't be written twice"
+first = __import__("datetime").date.today().replace(day=1).isoformat()
+ok(call("save_regular", {"property_id": p0, "category": "insurance", "amount": 90, "memo": "Insurance", "every": 1, "next_due": first}))
+reg = call("get_portfolio")["books"]["regular"][0]
+item = [{"id": reg["id"], "date": reg["next_due"], "amount": 95}]
+assert ok(call("settle_regular", item))["added"] == 1
+assert ok(call("settle_regular", item))["added"] == 0, "the same month can't be written twice"
 as_user(bob)
 bad(call("import_lines", [line]))
 assert not call("get_portfolio")["books"]["rules"], "rules are private"
 assert not ok(call("pack_files", ["[1,1]"]))["files"], "nobody else's receipts"
+carl = person("carl@example.com", "Carl")
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_123"
+as_user(carl)
+ok(call("save_property", {"name": "First flat", "kind": "condo", "units": 1}))
+second = bad(call("save_property", {"name": "Second flat", "kind": "condo", "units": 1})) or call("save_property", {"name": "Second flat", "kind": "condo", "units": 1})
+assert second.get("locked"), "one unit is free, the second needs lifetime access"
+assert call("pack_files", []).get("locked"), "the accountant pack needs lifetime access"
+anvil.secrets.SECRETS.pop("stripe_secret_key")
+ok(call("save_property", {"name": "Second flat", "kind": "condo", "units": 1}))
+for p in call("get_portfolio")["properties"]:
+    ok(call("delete_property", p["id"]))
 
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:

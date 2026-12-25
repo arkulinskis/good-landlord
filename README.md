@@ -26,6 +26,16 @@ form, and the Privacy & Terms page.
 - **Property** (`#property/<id>`): value, mortgage owed, equity, cash flow; 12-month money in/out chart; recent entries;
   tenants with link + record buttons; mortgage summary (payment, owed, claimable interest this year, renewal, payoff);
   notes; edit (door colour!), archive, delete (only without tenancy records).
+- **The building** (Home, a property's page, the landing with example units): a cutaway 3D street (`theme/assets/gl-nd.js`)
+  drawn from the real data: lit rooms are paid, dark ones late, a ladder means an open repair. Every room is also a row in
+  the list beside it, with "Rent is in" and the tenant's record.
+- **Statement import** (`#money/import`): a bank CSV, OFX or QFX is read in the browser (`client_code/statement.py`), sorted
+  into Need you / Ready / Already there / Left out, matched to tenants and regular costs; only approved lines are saved.
+- **Regular costs** (`#money/regular`): proposed when due, written when confirmed. **Receipts**: photos or PDFs on an entry.
+- **Year-end pack** (`#money/tax`, `client_code/pack.py`): a free checklist of what is missing, and one .zip for the
+  accountant (paid once payments are on).
+- **Lifetime access** ($49 once, off until the Stripe key is set): more than one rental unit, and the pack.
+  See `server_code/lifetime_config.py`.
 - **Money** (`#money/ledger|rent|tax`): ledger with filters (property, year, category, in/out) grouped by month, CSV
   export; **rent roll** per month (paid / due / late, one-tap "Paid", which also writes a receipt into the tenant's
   record); **tax summary** per year (income lines, claimable expenses by category, mortgage interest worked out from
