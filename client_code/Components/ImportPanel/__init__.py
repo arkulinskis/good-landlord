@@ -87,17 +87,21 @@ class ImportPanel(ImportPanelTemplate):
         self._read(self._raw, self._name, order=self._order, flip=not self._flip)
 
     # ---- the review
+    def _node(self, name):
+        d = self.dom_nodes
+        return {"n_ask": d["n_ask"], "n_ready": d["n_ready"], "n_have": d["n_have"], "n_out": d["n_out"], "bar_ask": d["bar_ask"], "bar_ready": d["bar_ready"], "bar_have": d["bar_have"], "bar_out": d["bar_out"], "tab_ask": d["tab_ask"], "tab_ready": d["tab_ready"], "tab_have": d["tab_have"], "tab_out": d["tab_out"]}[name]
+
     def _draw(self):
         t = statement.totals(self._items)
         d = self.dom_nodes
         d["total"].textContent = "%s: %s in, %s out" % (state.plural(t["n"], "line"), gl.money(t["in"], cents=True), gl.money(t["out"], cents=True))
         for g in GROUPS:
             n = t["n_" + g]
-            d["n_" + g].textContent = str(n)
-            d["bar_" + g].style.flexGrow = str(n)
-            d["bar_" + g].hidden = not n
-            d["tab_" + g].setAttribute("aria-pressed", "true" if g == self._tab else "false")
-            d["tab_" + g].classList.toggle("on", g == self._tab)
+            self._node("n_" + g).textContent = str(n)
+            self._node("bar_" + g).style.flexGrow = str(n)
+            self._node("bar_" + g).hidden = not n
+            self._node("tab_" + g).setAttribute("aria-pressed", "true" if g == self._tab else "false")
+            self._node("tab_" + g).classList.toggle("on", g == self._tab)
         rows = [x for x in self._items if x["group0"] == self._tab]
         self.rows_panel.items = rows[:self._show]
         self.more_button.visible = len(rows) > self._show

@@ -53,7 +53,7 @@ class Building(BuildingTemplate):
         items = []
         for b in self._b:
             for i, r in enumerate(b["rooms"]):
-                items.append(dict(r, head=b["name"] if i == 0 and (len(self._b) > 1 or self._example) else "", property_id=b["id"], on=r["id"] == self._sel, example=self._example))
+                items.append(dict(r, head=b["name"] if i == 0 and (len(self._b) > 1 or self._example) and r["unit"] != b["name"] else "", property_id=b["id"], on=r["id"] == self._sel, example=self._example))
         self.units_panel.items = items
         many = len(self._pages) > 1
         self.pager.visible = many
@@ -74,11 +74,13 @@ class Building(BuildingTemplate):
         self.dom_nodes["still"].innerHTML = window.GLScene.still(data)
         if self._scene is not None:
             self._scene.update(data)
+        elif self.dom_nodes["stage"].isConnected:  # the units came after the page was already up (the sample, a first property)
+            self._scene = window.GLScene.mount(self.dom_nodes["stage"], data, anvil.js.report_exceptions(self._picked))
 
     @handle("", "show")
     def form_show(self, **event_args):
-        if self._scene is None and self._pages and window.get("GLScene"):
-            self._scene = window.GLScene.mount(self.dom_nodes["stage"], self._payload(), anvil.js.report_exceptions(self._picked))
+        if self._scene is None:
+            self._paint()
 
     @handle("", "hide")
     def form_hide(self, **event_args):

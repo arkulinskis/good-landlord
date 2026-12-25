@@ -3,7 +3,7 @@ import anvil.server
 from anvil import *
 
 from ._anvil_designer import LandingTemplate
-from ... import lifetime, state
+from ... import gl, lifetime, state
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
 YT_VIDEO = "oFqopyoVjFI"
@@ -21,11 +21,10 @@ def _example():
     """Fictional units for the hero's building (labelled "Example" on the scene)."""
     return [
         {"id": "x1", "name": "14 Maple Street", "kind": "triplex", "door": "red", "rooms": [
-            _room("x11", "Top floor", "Rosa", "paid", "Paid", 1425), _room("x12", "Middle", "Mats", "part", "$600 of $1,250", 1250, 650),
+            _room("x11", "Top floor", "Rosa", "paid", "Paid", 1425), _room("x12", "Middle", "Mats", "part", gl.money(600) + " of " + gl.money(1250), 1250, 650),
             _room("x13", "Garden flat", "Ines and Paul", "paid", "Paid", 1180, repairs=1, repair="Kitchen tap drips")]},
         {"id": "x2", "name": "Harbour Court", "kind": "duplex", "door": "blue", "rooms": [
             _room("x21", "Upstairs", "Dev", "late", "Late 4 days", 1310, 1310, unread=1), _room("x22", "Downstairs", "", "vacant", "No tenant", 0)]},
-        {"id": "x3", "name": "The cottage", "kind": "house", "door": "green", "rooms": [_room("x31", "Whole house", "The Lunds", "soon", "Due in 3 days", 1690, 1690)]},
     ]
 
 

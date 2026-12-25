@@ -32,7 +32,7 @@ WORDS = [
      "property_tax", ""),
     (["condo fee", "strata", "hoa", "copropriete", "syndicat"], "condo_fees", ""),
     (["insurance", "assurance", "assur", "intact", "desjardins ass", "state farm", "allstate", "geico"], "insurance", ""),
-    (["hydro", "enbridge", "energir", "electric", "power co", "gas co", "water bill", "utilit", "fortis", "enmax", "pg&e", "con edison", "national grid"],
+    (["hydro", "enbridge", "energir", "electric", "power co", "gas co", "water bill", "city water", "water serv", "utilit", "fortis", "enmax", "pg&e", "con edison", "national grid"],
      "utilities", ""),
     (["home depot", "homedepot", "rona", "lowes", "lowe's", "reno-depot", "reno depot", "canadian tire", "home hardware", "bmr", "patrick morin", "menards",
       "ace hardware", "sherwin", "benjamin moore", "plumb", "plomb", "electrici", "roof", "toiture", "hvac", "appliance", "locksmith", "serrur",

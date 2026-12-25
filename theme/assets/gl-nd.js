@@ -289,7 +289,7 @@
         },
         resize: function (w, h) {
           var v = Math.tan(cam.fov * Math.PI / 360), a = w / h;
-          dist = Math.max((L.top + 1.5) / 2 / v, (L.w + (a < 1.2 ? 1.5 : 3)) / 2 / (v * a)) * 1.02 + 2.2; aim();
+          dist = Math.max((L.top + 2.1) / 2 / v, (L.w + (a < 1.2 ? 1.2 : 2.3)) / 2 / (v * a)) * 1.02 + 1.5; aim();
         },
         pick: function (o) { if (onPick) onPick(o.userData.id); },
         dispose: function () { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', away); Object.keys(mats).forEach(function (n) { mats[n].map.dispose(); mats[n].dispose(); }); },

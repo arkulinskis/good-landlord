@@ -35,7 +35,7 @@ class RegularPanel(RegularPanelTemplate):
         self._count()
 
     def _picked(self):
-        return [r.read() for r in self.due_panel.get_components()]
+        return [getattr(r, "read")() for r in self.due_panel.get_components()]
 
     def _count(self, **event_args):
         on = [r for r in self._picked() if r["on"]]

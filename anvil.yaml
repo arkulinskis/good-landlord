@@ -1065,11 +1065,11 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="ba8qvqf" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=05750423d1">
-    <link rel="stylesheet" href="_/theme/app.css?v=44e2e078ae">
+    <link rel="stylesheet" href="_/theme/app.css?v=1cb726244b">
     <script src="_/theme/app-kit.js?v=6acbab20cb"></script>
     <script src="_/theme/gl.js?v=39321a4a5e"></script>
     <script src="_/theme/gl-photos.js?v=8ed9e03123"></script>
-    <script defer src="_/theme/gl-nd.js?v=f262c5f3e2"></script>
+    <script defer src="_/theme/gl-nd.js?v=3dff2f4900"></script>
     <script defer src="_/theme/gl-books.js?v=fe1a603823"></script>
 package_name: Good_Landlord
 runtime_options:

@@ -469,6 +469,34 @@ assert len(T.tenancies.search(token="demo-upstairs")) == 1, "reloading replaces 
 ov = call("admin_overview")
 assert ov["properties"] == 1 and ov["tenancies"] == 1 and ov["landlords"] == 1
 
+# ---------------------------------------------------------------------------------- the books: part rent, receipts, regular costs, import, pack
+as_user(ana)
+pf = call("get_portfolio")
+p0, t0 = pf["properties"][0]["id"], pf["tenancies"][0]["id"]
+month = "2031-03"
+ok(call("mark_rent_paid", t0, month, 100, None))
+rows = lambda: [e for e in call("get_portfolio")["ledger"] if e.get("rent_month") == month]
+assert [e["amount"] for e in rows()] == [100]
+ok(call("mark_rent_paid", t0, month, None, None))
+assert sum(e["amount"] for e in rows()) == pf["tenancies"][0]["rent"], "the rest of a part payment tops up to the rent"
+line = {"kind": "expense", "category": "repairs", "property_id": p0, "amount": 84.17, "date": "2026-11-03", "memo": "HOME DEPOT"}
+assert ok(call("import_lines", [line, dict(line, amount=12)], [{"needle": "HOME DEPOT", "category": "repairs", "property_id": p0}]))["added"] == 2
+before = len(call("get_portfolio")["ledger"])
+bad(call("import_lines", [line, dict(line, date="nonsense")]))
+assert len(call("get_portfolio")["ledger"]) == before, "a bad line stops the whole batch before anything is written"
+assert len(call("get_portfolio")["books"]["rules"]) == 1
+first = (anvil_now := M["Common"].now().date()).replace(day=1).isoformat() if "Common" in M else None
+if first:
+    ok(call("save_regular", {"property_id": p0, "category": "insurance", "amount": 90, "memo": "Insurance", "every": 1, "next_due": first}))
+    reg = call("get_portfolio")["books"]["regular"][0]
+    item = [{"id": reg["id"], "date": reg["next_due"], "amount": 95}]
+    assert ok(call("settle_regular", item))["added"] == 1
+    assert ok(call("settle_regular", item))["added"] == 0, "the same month can't be written twice"
+as_user(bob)
+bad(call("import_lines", [line]))
+assert not call("get_portfolio")["books"]["rules"], "rules are private"
+assert not ok(call("pack_files", ["[1,1]"]))["files"], "nobody else's receipts"
+
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
     as_user(ana)

@@ -21,7 +21,7 @@
     const tick = $('.au-card input[type=checkbox]'); if (tick && !tick.checked) tick.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'home', 60000);
-    await until(() => $$('button').find((b) => /Explore with a sample/.test(b.textContent)), 'the empty home').click();
+    (await until(() => $$('button').find((b) => /Explore with a sample/.test(b.textContent)), 'the empty home')).click();
     await until(() => $$('.bd-u-head a[href]').length >= 2, 'the sample buildings', 60000);
     window.SEED = { home: '#home', property: $('.bd-u-head a[href]').getAttribute('href') };
     return window.SEED;
