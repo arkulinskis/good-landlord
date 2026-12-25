@@ -59,12 +59,19 @@ def valid_month(value):
     return None
 
 
-def entry_dict(r):
+def entry_dict(r, receipts=None):
+    """receipts: {entry_id: [{id, name}]} from Books.receipt_map() when listing many; None = look this entry's up."""
     p, t, k = r["property"], r["tenancy"], r["task"]
     return {"id": r.get_id(), "property_id": p.get_id() if p is not None else None,
             "tenancy_id": t.get_id() if t is not None else None, "task_id": k.get_id() if k is not None else None,
             "kind": r["kind"], "category": r["category"], "amount": r["amount"] or 0, "date": C.iso(r["date"]),
-            "memo": r["memo"] or "", "rent_month": r["rent_month"]}
+            "memo": r["memo"] or "", "rent_month": r["rent_month"],
+            "receipts": receipts.get(r.get_id(), []) if receipts is not None else _receipts(r)}
+
+
+def _receipts(r):
+    from . import Books
+    return Books.receipts_of(r)
 
 
 def _owned(table, row_id, me):
@@ -135,6 +142,8 @@ def delete_entry(entry_id):
         Record.append(t, "event", "landlord", C.name_of(me),
                       "Removed the rent record for %s." % month_label(r["rent_month"]), event="rent_removed",
                       is_demo=t["is_demo"])
+    from . import Books
+    Books.drop_receipts(r)
     r.delete()
     return C.ok()
 
@@ -149,20 +158,37 @@ def mark_rent_paid(tenancy_id, month, amount=None, paid_on=None):
     ym = valid_month(month)
     if ym is None:
         return C.fail("Pick a month.")
-    if len(app_tables.ledger.search(tenancy=t, category="rent", rent_month=ym)):
+    got, rent = rent_received(t, ym), t["rent"] or 0
+    if got and got >= rent - 0.005:
         return C.fail("Rent for %s is already recorded." % month_label(ym))
-    amount = C.num(amount, 0, 1e8, t["rent"] or 0)
+    if C.bad_num({"a": amount}, [("a", "The amount")]):
+        return C.fail(C.bad_num({"a": amount}, [("a", "The amount")]))
+    amount = C.num(amount, 0, 1e8, max(0, rent - got))
     if amount <= 0:
         return C.fail("Enter the amount received.")
     y, m = [int(x) for x in ym.split("-")]
     default_day = dt.date(y, m, min(int(t["due_day"] or 1), 28))
     day = C.date(paid_on, min(default_day, C.now().date()) if default_day <= C.now().date() else C.now().date())
+    return C.ok(entry=entry_dict(receive_rent(me, t, ym, amount, day)))
+
+
+def rent_received(t, ym):
+    """What has come in for one tenancy and month so far (part payments add up)."""
+    return sum(e["amount"] or 0 for e in app_tables.ledger.search(tenancy=t, category="rent", rent_month=ym))
+
+
+def receive_rent(me, t, ym, amount, day, memo=None):
+    """The ledger row and the sealed receipt in the tenant's record (rent roll, statement import)."""
+    amount, rent = round(amount, 2), t["rent"] or 0
+    total = rent_received(t, ym) + amount
     r = app_tables.ledger.add_row(owner=me, property=t["property"], tenancy=t, kind="income", category="rent",
-                                  amount=round(amount, 2), date=day, memo="Rent %s" % month_label(ym), rent_month=ym,
+                                  amount=amount, date=day, memo=memo or "Rent %s" % month_label(ym), rent_month=ym,
                                   created=C.now(), is_demo=bool(t["is_demo"]))
     from . import Portfolio
     cur = Portfolio.prefs_of(me)["currency"]
     Record.append(t, "event", "landlord", C.name_of(me),
-                  "Rent for %s received: %s (paid %s)." % (month_label(ym), money(amount, cur), day.isoformat()),
+                  "Rent for %s received: %s (paid %s).%s" % (
+                      month_label(ym), money(amount, cur), day.isoformat(),
+                      " %s of %s so far." % (money(total, cur), money(rent, cur)) if total < rent - 0.005 else ""),
                   event="rent_paid", is_demo=t["is_demo"])
-    return C.ok(entry=entry_dict(r))
+    return r

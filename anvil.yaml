@@ -185,6 +185,39 @@ db_schema:
     indexes: []
     server: full
     title: Ledger
+  import_rules:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: needle
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: category
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: property
+      target: properties
+      type: link_single
+    - admin_ui:
+        order: 4
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Import rules
   lifetime_purchases:
     client: none
     columns:
@@ -565,6 +598,107 @@ db_schema:
     indexes: []
     server: full
     title: Properties
+  receipts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: entry
+      target: ledger
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: file
+      type: media
+    - admin_ui:
+        order: 3
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: size
+      type: number
+    - admin_ui:
+        order: 5
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Receipts
+  regular_costs:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: property
+      target: properties
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: category
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 200
+      name: memo
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: every
+      type: number
+    - admin_ui:
+        order: 6
+        width: 200
+      name: next_due
+      type: date
+    - admin_ui:
+        order: 9
+        width: 80
+      name: day
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Regular costs
   tasks:
     client: none
     columns:

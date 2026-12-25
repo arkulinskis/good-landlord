@@ -8,8 +8,9 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import DemoData, Ledger
+from . import Books, DemoData, Ledger, Lifetime
 
+FREE_UNITS = 1  # without lifetime access (lifetime_config.py says so on the offer)
 KINDS = ["house", "duplex", "triplex", "condo", "apartment", "townhouse", "cottage", "other"]
 DOORS = ["red", "honey", "sage", "blue", "plum", "walnut"]
 FREQUENCIES = ["monthly", "semi_monthly", "biweekly", "accelerated_biweekly", "weekly"]
@@ -79,13 +80,33 @@ def get_portfolio():
     from . import Photos
     by_task = Photos.maps(owner=me)[0]
     tasks = [Tenancy.task_dict(t, by_task) for t in app_tables.tasks.search(tables.order_by("requested_at", ascending=False), owner=me)]
-    return {"prefs": prefs_of(me), "categories": Ledger.CATEGORIES,
+    receipts = Books.receipt_map(me)
+    return {"books": Books.overview(me), "units_used": units_used(me),
+            "prefs": prefs_of(me), "categories": Ledger.CATEGORIES,
             "properties": [property_dict(p) for p in props],
             "mortgages": [mortgage_dict(m) for m in app_tables.mortgages.search(tables.order_by("start_date"), owner=me)],
             "tenancies": [tenancy_dict(t) for t in app_tables.tenancies.search(tables.order_by("created"), owner=me)],
-            "ledger": [Ledger.entry_dict(e) for e in app_tables.ledger.search(tables.order_by("date", ascending=False), owner=me)],
+            "ledger": [Ledger.entry_dict(e, receipts) for e in app_tables.ledger.search(tables.order_by("date", ascending=False), owner=me)],
             "tasks": tasks, "stats": Tenancy.response_stats(me), "has_sample": any(p["is_demo"] for p in props),
             "today": C.iso(C.now().date())}
+
+
+def units_used(me):
+    """Rental units that count towards the free one: every active property is at least one, plus one for each further
+    active tenancy in it. Samples and archived properties don't count."""
+    n = 0
+    for p in app_tables.properties.search(owner=me, is_demo=False):
+        if not p["archived"]:
+            n += max(1, len(app_tables.tenancies.search(property=p, status="active")))
+    return n
+
+
+def room_for_one_more(me, new=True):
+    """None, or the reply that says a further unit needs lifetime access (was free before payments: early accounts
+    keep it). Always None while the payment gate is off."""
+    if Lifetime.unlocked(me, was_free=True) or units_used(me) + (1 if new else 0) <= FREE_UNITS:
+        return None
+    return dict(C.fail("One rental unit is free. Lifetime access covers all of them, for one payment."), locked=True)
 
 
 def _property_fields(d):
@@ -126,6 +147,9 @@ def save_property(data):
             return C.fail("That property isn't yours, or it was deleted.")
         r.update(**fields)
     else:
+        locked = room_for_one_more(me)
+        if locked:
+            return locked
         if C.rate_limited("add_property", 40, 3600):
             return C.fail("That's a lot of properties in one hour. Please try again later.")
         r = app_tables.properties.add_row(owner=me, archived=False, created=C.now(), is_demo=False, **fields)
@@ -155,6 +179,10 @@ def archive_property(property_id, flag=True):
     r = owned(app_tables.properties, property_id, me)
     if r is None:
         return C.fail("That property isn't yours, or it was deleted.")
+    if r["archived"] and not flag:
+        locked = room_for_one_more(me)
+        if locked:
+            return locked
     r["archived"] = bool(flag)
     return C.ok(property=property_dict(r))
 
@@ -168,7 +196,9 @@ def delete_property(property_id):
     if len(app_tables.tenancies.search(property=r)):
         return C.fail("This property has tenancy records, and those are kept for good. Archive the property instead.")
     for e in app_tables.ledger.search(property=r):
+        Books.drop_receipts(e)
         e.delete()
+    Books.drop_property(r)
     for m in app_tables.mortgages.search(property=r):
         m.delete()
     r.delete()

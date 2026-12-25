@@ -128,6 +128,113 @@ def ym(iso):
     return iso[:7]
 
 
+# ---------------------------------------------------------------- rent, regular costs
+def rent_state(t, ym_text):
+    """Where one tenancy's rent stands for a month: {state, got, due, left, days, paid_on}.
+    state: paid | part | late | due (today) | soon | none (not renting that month, or no rent set)."""
+    got, last, best = 0, None, 0
+    by = {}
+    for e in _d["data"]["ledger"]:
+        if e.get("tenancy_id") == t["id"] and e["category"] == "rent" and e.get("rent_month"):
+            by[e["rent_month"]] = by.get(e["rent_month"], 0) + e["amount"]
+            if e["rent_month"] == ym_text:
+                last = max(last or "", e["date"])
+    got = by.get(ym_text, 0)
+    due = t["rent"] or 0
+    if ym_text < today()[:7] and by:
+        # the rent may have gone up since: an old month is measured against the most that was ever paid up to then
+        best = max([v for k, v in by.items() if k <= ym_text] or [0])
+        due = min(due, best) if best else due
+    day = "%s-%02d" % (ym_text, t["due_day"])
+    start, end = (t.get("start_date") or "")[:10], (t.get("end_date") or "")[:10]
+    if start and start[:7] == ym_text and start > day:
+        day = start  # moved in after the due day: due when they moved in
+    out = {"got": got, "due": due, "left": max(0, due - got), "paid_on": last, "days": days_between(day, today())}
+    if got and out["left"] < 0.005:
+        out["state"] = "paid"
+    elif not due or (start and ym_text < start[:7]) or (t["status"] == "ended" and end and ym_text > end[:7]):
+        out["state"] = "none" if not got else "paid"
+    elif got:
+        out["state"] = "part"
+    else:
+        out["state"] = "late" if out["days"] > 0 else "due" if out["days"] == 0 else "soon"
+    return out
+
+
+def rent_text(s):
+    """The same in words: 'Paid 3 Dec', 'Late 4 days', '$900 of $1,425'."""
+    if s["state"] == "paid":
+        return "Paid " + fmt_date(s["paid_on"], "dm") if s["paid_on"] else "Paid"
+    if s["state"] == "part":
+        return money(s["got"]) + " of " + money(s["due"])
+    if s["state"] == "late":
+        return "Late " + state.plural(s["days"], "day")
+    return {"due": "Due today", "none": "No rent this month"}.get(s["state"]) or "Due in " + state.plural(-s["days"], "day")
+
+
+def books():
+    return (_d["data"] or {}).get("books") or {"ready": False, "regular": [], "rules": []}
+
+
+def regular_due():
+    """Every regular cost whose day has come, oldest first (a cost missed for two months shows twice)."""
+    out, now = [], today()
+    for r in books()["regular"]:
+        day, n = r["next_due"], 0
+        while day <= now and n < 12:
+            out.append(dict(r, date=day))
+            n += 1
+            day = add_months(r["next_due"], n * r["every"])
+    return sorted(out, key=lambda r: r["date"])
+
+
+def every_text(n):
+    return {1: "Every month", 2: "Every 2 months", 3: "Every 3 months", 6: "Twice a year", 12: "Once a year"}.get(int(n), "Every month")
+
+
+def regular_ideas():
+    """Costs that already repeat in the ledger (same property, category and words, evenly spaced) but aren't regular yet."""
+    have = set((r["property_id"], r["category"], r["memo"].lower()) for r in books()["regular"])
+    live = set(p["id"] for p in active_props())
+    seen = {}
+    for e in _d["data"]["ledger"]:
+        if e["kind"] == "expense" and e["category"] not in ("repairs", "capital", "personal") and e.get("memo") and e.get("property_id") in live:
+            seen.setdefault((e["property_id"], e["category"], e["memo"].lower()), []).append(e)
+    out = []
+    for key, es in seen.items():
+        if key in have or len(es) < 3:
+            continue
+        es = sorted(es, key=lambda e: e["date"])
+        idx = [int(e["date"][:4]) * 12 + int(e["date"][5:7]) for e in es]
+        gaps = set(b - a for a, b in zip(idx, idx[1:]))
+        gap = gaps.pop() if len(gaps) == 1 else 0
+        if gap not in (1, 2, 3, 6, 12):
+            continue
+        nxt = add_months(es[-1]["date"], gap)
+        if nxt >= add_days(today(), -45):
+            out.append({"property_id": key[0], "category": key[1], "memo": es[-1]["memo"], "amount": es[-1]["amount"], "every": gap, "next_due": nxt,
+                        "times": len(es)})
+    return sorted(out, key=lambda r: -r["amount"])[:6]
+
+
+# ---------------------------------------------------------------- the cutaway building (Components/Building)
+def building(p, ym_text=None):
+    """One property for the 3D scene and its list: every tenancy is a unit with its rent this month and its repairs."""
+    d, ym_text = _d["data"], ym_text or today()[:7]
+    tens = [t for t in d["tenancies"] if t["property_id"] == p["id"] and t["status"] == "active"]
+    rooms = []
+    for t in tens:
+        s = rent_state(t, ym_text)
+        jobs = [k for k in d["tasks"] if k["tenancy_id"] == t["id"] and k["status"] not in ("done", "declined")]
+        rooms.append({"id": t["id"], "unit": t.get("unit") or p["name"], "who": t["tenant_name"], "state": s["state"], "text": rent_text(s), "rent": t["rent"],
+                      "left": s["left"], "repairs": len(jobs), "urgent": any(k.get("priority") == "urgent" for k in jobs),
+                      "repair": jobs[0]["title"] if jobs else "", "unread": t.get("unread") or 0, "vacant": False})
+    for i in range(min(12, max(0, int(p.get("units") or 1) - len(tens)))):
+        rooms.append({"id": "empty:%s:%d" % (p["id"], i), "unit": "Empty unit" if p.get("units", 1) > 1 else p["name"], "who": "", "state": "vacant",
+                      "text": "No tenant", "rent": 0, "left": 0, "repairs": 0, "urgent": False, "repair": "", "unread": 0, "vacant": True})
+    return {"id": p["id"], "name": p["name"], "kind": p["kind"], "door": p["door"], "rooms": rooms}
+
+
 # ---------------------------------------------------------------- the engine's numbers
 def metrics(pid, value=None, sell_pct=None):
     opts = {}

@@ -20,7 +20,12 @@ from . import Record
 DEMO_LANDLORD = ("Maya Chen", "maya.demo@example.com")
 PUBLIC_TOKENS = ["demo-upstairs", "demo-garden", "demo-harbour", "demo-willow"]
 # Children before parents.
-DEMO_TABLES = ["messages", "ledger", "tasks", "tenancies", "mortgages", "properties"]
+DEMO_TABLES = ["messages", "receipts", "regular_costs", "ledger", "tasks", "tenancies", "mortgages", "properties"]
+
+
+def _tables():
+    from . import Books
+    return [n for n in DEMO_TABLES if Books.ready() or n not in Books.TABLES]
 
 
 def state():
@@ -44,7 +49,7 @@ def load():
 
 
 def remove(remember=True):
-    for name in DEMO_TABLES:
+    for name in _tables():
         for r in getattr(app_tables, name).search(is_demo=True):
             r.delete()
     for u in app_tables.users.search(is_demo=True):
@@ -56,14 +61,14 @@ def remove(remember=True):
 
 def counts():
     out = {"users": len(app_tables.users.search(is_demo=True))}
-    for name in DEMO_TABLES:
+    for name in _tables():
         out[name] = len(getattr(app_tables, name).search(is_demo=True))
     return out
 
 
 def clear_portfolio(owner):
     """Remove one landlord's sample rows (not the public demo, not their own data)."""
-    for name in DEMO_TABLES:
+    for name in _tables():
         table = getattr(app_tables, name)
         rows = table.search(is_demo=True) if name == "messages" else table.search(is_demo=True, owner=owner)
         for r in list(rows):
@@ -195,6 +200,8 @@ def build_portfolio(owner, owner_name, tokens=None):
     app_tables.ledger.add_row(owner=owner, property=props["maple"], tenancy=tens[0], kind="income", category="parking",
                               amount=60.0, date=today - dt.timedelta(days=12), memo="Second parking spot", created=now,
                               is_demo=True)
+    from . import Books
+    Books.demo(owner, props, today)
     # Conversations happen in the afternoon (UTC), not at whatever time the demo was loaded.
     story_now = now.replace(hour=17, minute=12)
     if story_now > now:

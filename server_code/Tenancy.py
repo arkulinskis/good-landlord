@@ -132,6 +132,10 @@ def save_tenancy(data):
         prop = _owned(app_tables.properties, data.get("property_id"), me)
         if prop is None:
             return C.fail("Choose one of your properties.")
+        if not prop["is_demo"] and len(app_tables.tenancies.search(property=prop, status="active")):
+            locked = Portfolio.room_for_one_more(me)  # the first tenancy of a property is that property's own unit
+            if locked:
+                return locked
         if C.rate_limited("add_tenancy", 40, 3600):
             return C.fail("That's a lot of tenancies in one hour. Please try again later.")
         t = app_tables.tenancies.add_row(owner=me, property=prop, status="active", token=new_token(), landlord_seen=0,
@@ -169,6 +173,11 @@ def reopen_tenancy(tenancy_id):
         return C.fail("That tenancy isn't yours.")
     if t["status"] != "ended":
         return C.ok()
+    if not t["is_demo"] and len(app_tables.tenancies.search(property=t["property"], status="active")):
+        from . import Portfolio
+        locked = Portfolio.room_for_one_more(me)
+        if locked:
+            return locked
     t.update(status="active", end_date=None)
     Record.append(t, "event", "landlord", C.name_of(me), "Reopened the tenancy.", event="reopened", is_demo=t["is_demo"])
     return C.ok()
