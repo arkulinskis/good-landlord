@@ -1,4 +1,5 @@
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import MoneyTemplate
 from ... import gl, router, state
@@ -40,9 +41,9 @@ class Money(MoneyTemplate):
 
     def after_open(self):
         """On a phone the tabs scroll sideways: bring the open one into view (the page itself doesn't move)."""
-        on = window.document.querySelector(".ui-tabs a.on")
-        if on:
-            on.parentElement.scrollLeft = max(0, on.offsetLeft - on.parentElement.offsetLeft - 60)
+        bar, on = window.document.querySelector(".ui-tabs"), window.document.querySelector(".ui-tabs a.on")
+        if bar and on:
+            bar.scrollLeft = max(0, on.getBoundingClientRect().left - bar.getBoundingClientRect().left - 60)
 
     # ---- helpers
     def _years(self):
@@ -284,7 +285,6 @@ class Money(MoneyTemplate):
         self._tax()
 
     def print_click(self, event):
-        from anvil.js import window
         window.print()
 
     # ---- entries
