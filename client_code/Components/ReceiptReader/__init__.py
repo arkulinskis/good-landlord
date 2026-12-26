@@ -23,7 +23,7 @@ class ReceiptReader(ReceiptReaderTemplate):
         self.visible = True
         self.start_part.visible, self.found_part.visible = True, False
         self.dom_nodes["step"].textContent = ""
-        self.dom_nodes["hint"].textContent = "Amount, date and shop. The photo stays on this device" + ("." if state.store_get("ocr.ready", None) else "; the reader is about 8 MB the first time.")
+        self.dom_nodes["hint"].textContent = "Amount, date and shop, read on this device" + ("." if state.store_get("ocr.ready", None) else "; the reader is about 8 MB the first time.")
         self.dom_nodes["pic"].src = preview
         self.dom_nodes["pic_link"].href = preview
 

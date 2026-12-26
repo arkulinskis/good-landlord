@@ -30,6 +30,8 @@ class Money(MoneyTemplate):
         self.import_part.add_event_handler("x-saved", self._saved)
         self.regular_part.add_event_handler("x-saved", self._saved)
         state.set_control_attr(self.find_box, "aria-label", "Find an entry")
+        state.set_control_attr(self.prev_month, "aria-label", "Previous month")
+        state.set_control_attr(self.next_month, "aria-label", "Next month")
         gl.load()
         self._redraw()
 

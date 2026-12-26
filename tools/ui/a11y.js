@@ -57,6 +57,7 @@
     if (!serious) log.push('ok   ' + hash + ': no serious WCAG problems (' + res.passes.length + ' rules pass)');
   }
 
+  const calm = document.createElement('style'); calm.textContent = '*,*::before,*::after{transition:none!important}'; document.head.appendChild(calm);   // on a slow PC axe measured colours halfway a change
   try {
     // ---------------------------------------------------------------- the sign-in page
     await page('#auth', () => $$('.au-card input').length >= 2);

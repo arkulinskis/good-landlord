@@ -109,7 +109,7 @@
         <div>
           <div class="ui-seg" role="group" aria-label="Language of the notice"><button type="button" anvil:name="fr_button" anvil:on-dom:click="self.fr_click">French, to hand over</button><button type="button" anvil:name="en_button" anvil:on-dom:click="self.en_click">English, to read</button></div>
           <p class="small muted" anvil:name="en_note">A reading copy. Hand over the French notice.</p>
-          <article class="ri-sheet" anvil:dom-node="sheet"></article>
+          <article class="ri-sheet" tabindex="0" aria-label="The notice" anvil:dom-node="sheet"></article>
         </div>
       </section>
 

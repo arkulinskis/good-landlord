@@ -1103,7 +1103,7 @@ anvil-dropzone { display: contents; }
 .bd-head .num { font-weight: 700; font-variant-numeric: tabular-nums; }
 .bd-list { max-height: 350px; overflow-y: auto; margin-top: 10px; scrollbar-width: thin; padding: 2px; }
 .ui .bd-u-head { margin: 12px 0 2px; font: 700 .86rem/1.3 var(--font-body); color: var(--c-muted); }
-.bd-u-head a { color: inherit; } .bd-u-w:first-child .bd-u-head { margin-top: 0; }
+.bd-u-head a { color: inherit; display: inline-block; padding: 4px 0; } .bd-u-w:first-child .bd-u-head { margin-top: 0; }
 .bd-u { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 11px; align-items: center; width: 100%; padding: 9px 8px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .bd-u.on { background: color-mix(in srgb, var(--c-accent) 20%, transparent); }
 @media (hover: hover) and (pointer: fine) { .bd-u:not(.on):hover { background: var(--c-surface-2); } }

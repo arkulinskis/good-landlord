@@ -81,6 +81,13 @@ eq("French receipt", (q["shop"], q["total"], q["sure"], q["date"], q["category"]
 q = receipt_read.read("Corner Paint\nDate 03/04/2026\nTotal 1,084.20", "2026-12-26")
 eq("two readings of a date", (q["total"], sorted(q["dates"])), (1084.2, ["2026-03-04", "2026-04-03"]))
 eq("a receipt in euros says so", receipt_read.read("Baustoff\n12.11.2026\nTotal 48,90 \u20ac", "2026-12-26")["currency"], "EUR")
+eq("a month cut short", receipt_read.read("X\n05-AUGU-2026", "2026-12-26")["date"], "2026-08-05")
+eq("no space after the month", receipt_read.read("X\nJune5, 2026", "2026-12-26")["date"], "2026-06-05")
+eq("jui is June or July: no guess", receipt_read.read("X\n5 jui 2026", "2026-12-26")["date"], "")
+eq("a day half read is no day", receipt_read.read("X\nDate: 2026-08-1\u00a2", "2026-12-26")["date"], "")
+q = receipt_read.read("Shop\nSOUS-TOTAL 259,60\nTPS 12,08\nTVQ 25,90\nTOTAL 208,48\nDEBIT 208,48", "2026-12-26")
+eq("a total below the subtotal is never sure", q["sure"], False)
+eq("specks around the shop's name", receipt_read.read("EE ce\n3 Serrurerie Mont-Royal 20", "2026-12-26")["shop"], "Serrurerie Mont-Royal")
 eq("nothing readable", receipt_read.read("~~ ##", "2026-12-26")["total"], None)
 # ---- bank deposits
 T = [{"id": "t1", "tenant_name": "Rosa Okafor", "rent": 1000, "status": "active", "property_id": "p", "start_date": "2026-01-01", "property_name": "P", "unit": "", "due_day": 1},

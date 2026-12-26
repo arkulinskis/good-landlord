@@ -7,13 +7,14 @@
   let bad = 0; const errs = [];
   window.addEventListener('error', (e) => errs.push(e.message));
   async function step(name, fn) {
+    if (window.ONLY && !window.ONLY.test(name) && !/sign up|outside Quebec/.test(name)) return;
     try { const r = await fn(); log.push('ok   ' + name + (r ? ': ' + r : '')); } catch (e) { bad++; log.push('FAIL ' + name + ': ' + String(e.message || e).slice(0, 420)); }
     const crash = U.notes().filter((n) => /experienced an error/i.test(n)); if (crash.length) { bad++; log.push('FAIL ' + name + ': the app reported an error'); $$('[data-notify=container] [data-notify=dismiss]').forEach((b) => b.click()); }
     await shut(); await sleep(300);
   }
   const page = (h, r) => U.page(h, r), day = (n) => { const d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString('en-CA'); };
   const body = () => $('.ui-main').innerText, dlg = () => U.dialog(), big = () => $('.ri-big b').textContent, fig = (t) => t.replace(/[^\d.]/g, '');
-  window.GLDoc.dry = true;
+  window.GLDoc.dry = true; window.GLDoc.copy = (t) => { window.__copied = t; return Promise.resolve(true); };   // a headless page may not use the clipboard
   const top = () => $$('.modal, .anvil-modal, dialog[open], [role=dialog]').filter((m) => U.seen($('.modal-dialog, .modal-content', m) || m)).pop() || null;
   const inTop = (sel) => $$(sel, top() || document.createElement('i')).filter((e) => e.type === 'file' || e.offsetParent);
   const put = async (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await sleep(120); };
@@ -43,6 +44,8 @@
     await U.signUp(); await U.click(/Explore with a sample/, { ms: 20000 }); await U.wait(() => $$('.bd-u-head a[href]').length >= 2, 'buildings', 60000);
     const ten = window.GL.data.tenancies.filter((t) => t.status === 'active'); window.T0 = ten[0]; return ten.length + ' homes';
   });
+  if (!window.T0) return { ok: false, log: log };
+  if (!window.T0) return { ok: false, log: log };
   if (!window.T0) return { ok: false, log: log };
   const T = window.T0, id = encodeURIComponent(T.id);
   await step('increase: outside Quebec it says so', async () => { await page('#increase/' + id); await U.click('My rentals are in Québec'); await sleep(2500); await U.wait(() => window.UI_READY && !U.find('My rentals are in Québec'), 'the switch'); });
@@ -80,21 +83,23 @@
     const s = inTop('input').find((x) => x.autocomplete === 'name'); await put(s, 'Sam Rivera'); need(!/deposit/i.test(dlg()), 'no deposit wording in Quebec'); await U.click('Seal the report'); await U.wait(() => !dlg(), 'sealed', 20000);
   });
   await step('what-if: keep, sell, refinance', async () => {
-    await page('#deal/' + encodeURIComponent(T.property_id)); await U.wait(() => $$('.wi-road, [class*=wi-]').length > 3, 'the comparison', 20000); const t = body(), i = t.search(/refinanc/i); need(i > 0, 'the word refinance'); const odd = t.match(/.{30}(NaN|undefined|\bNone\b).{20}/); need(!odd, 'clean numbers: ' + odd); need(/accountant/i.test(t), 'tax goes to an accountant'); return t.slice(i, i + 160).replace(/\s+/g, ' ');
+    await page('#deal/' + encodeURIComponent(T.property_id)); await U.wait(() => $$('.wi-road, [class*=wi-]').length > 3, 'the comparison', 20000); const t = body(), i = t.search(/refinanc/i); need(i > 0, 'the word refinance'); const odd = t.match(/.{30}(NaN|undefined|\bNone\b(?! of)).{20}/); need(!odd, 'clean numbers: ' + odd); need(/accountant/i.test(t), 'tax goes to an accountant'); return t.slice(i, i + 160).replace(/\s+/g, ' ');
   });
   await step('import: one deposit for two months, odd ones left', async () => {
     await page('#money/import'); await U.click('Try an example'); await U.wait(() => $('.im-who, [class*=im-who]'), 'rent by tenant', 20000); return $('.im-who').innerText.replace(/\s+/g, ' ').slice(0, 200);
   });
   await step('accountant link: make, open, end', async () => {
-    await page('#money/tax'); await U.fill('Who is it for', 'Compta').catch(() => {}); await U.click('Make a link'); const a = await U.wait(() => $('a[href*="#books/"]') || $$('.bk-link, [class*=bk-]').find((x) => x.href), 'the link', 15000), h = '#' + a.href.split('#')[1];
+    await page('#money/tax'); await U.fill('Who is it for', 'Compta').catch(() => {}); await U.click('Make a link'); const a = await U.wait(() => $$('a[href*="#books/"]').find((x) => !/demo-books/.test(x.href) && x.offsetParent), 'the link', 15000), h = '#' + a.href.split('#')[1];
     await page(h); const t = body(); need(/Rental year/.test(t), 'opens'); const last = T.tenant_name.split(' ').pop(); need(!t.includes(last), 'short names, not ' + last);
-    await page('#money/tax'); await U.click('End'); await sleep(600); if (dlg()) { const b = U.buttons().find((x) => /^end/i.test(x)); await U.click(b); } await sleep(1500); await page(h); need(/doesn't work any more/.test(body()), 'ended');
+    await page('#money/tax'); await U.click('End'); await U.wait(top, 'the question'); await U.click('End it'); await U.wait(() => /Ended/.test(body()), 'the row says Ended', 20000); await page(h); await sleep(500); need(/doesn't work any more/.test(body()), 'ended: ' + h.length + ' ' + body().slice(0, 300));
   });
   await step('receipt: read on the device', async () => {
     const c = document.createElement('canvas'); c.width = 700; c.height = 760; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 700, 760); x.fillStyle = '#111'; x.font = '30px Arial';
     ['QUINCAILLERIE EXEMPLE', '4120 rue Exemple', '14 novembre 2026', '', 'Robinet            64,99', 'SOUS-TOTAL     64,99', 'TPS  3,25', 'TVQ  6,48', 'TOTAL    74,72 $'].forEach((l, i) => x.fillText(l, 60, 90 + i * 68));
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); await page('#money/ledger'); await U.click('Add entry'); const inp = await U.wait(() => inTop('input[type=file]')[0], 'the file field');
-    const dt = new DataTransfer(); dt.items.add(new File([blob], 'recu.jpg', { type: 'image/jpeg' })); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); await page('#money/ledger'); await U.click('Add entry'); await U.wait(top, 'the form');
+    const dt = new DataTransfer(), click = HTMLInputElement.prototype.click; dt.items.add(new File([blob], 'recu.jpg', { type: 'image/jpeg' }));
+    HTMLInputElement.prototype.click = function () { if (this.type !== 'file') return click.call(this); this.files = dt.files; this.dispatchEvent(new Event('change', { bubbles: true })); };   // no file window in a headless browser
+    await U.click('Add a receipt');
     await U.click('Read the photo for me', { ms: 20000 }); await U.click('Use these', { ms: 90000 }); await sleep(400); const v = inTop('input').map((i) => i.value).join(' | '); need(/74\.72/.test(v) && /2026-11-14/.test(v), 'amount and date: ' + v); return v;
   });
   if (errs.length) { bad++; log.push('FAIL page errors: ' + errs.join(' / ')); }

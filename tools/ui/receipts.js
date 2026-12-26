@@ -2,7 +2,7 @@
    like phone photos (tilt, shadow, grain, soft focus) and reads each with GLOcr. Returns {n, items: [{want, text, sure, ms}]}; the texts are then judged with
    client_code/receipt_read.py by tools/testing/receipt_rate.py. Run it on a page of the app: window.__rr holds the running result. */
 (async function () {
-  let seed = 7;
+  let seed = window.RR_SEED || 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rnd() * a.length)];
   const M = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] };
   const SHOPS = { en: ['HARBOUR HARDWARE', 'Northside Plumbing Supply', 'CITY PAINT & GLASS', 'Maple Locksmith', 'Bright Electric Co.', 'GREEN LAWN CARE'],
