@@ -4,7 +4,7 @@ itself never leaves the landlord's computer, only the lines they tick are saved.
     parse(text)                 -> {"lines": [{date, text, amount}], "kind": "csv"|"ofx", "unread": n, "order": "mdy"|"dmy"|"iso",
                                     "ambiguous": bool, "error": ""}      amount: + money in, - money out
     sort(lines, portfolio)      -> [suggestion]: {date, text, amount, needle, group, category, property_id, tenancy_id,
-                                    rent_month, regular_id, why}
+                                    rent_month, regular_id, why, parts}   parts: [(month, amount)] when one deposit pays several months of rent
         group: "ready" (sorted), "ask" (needs the landlord), "have" (already in the ledger), "out" (left out)
     totals(items)               -> what every line adds up to, so nothing disappears quietly
 Two rules people asked for: a line already in the ledger is spotted (same amount, within a few days, each ledger entry
@@ -335,6 +335,39 @@ def _names(t):
     return [w for w in re.split(r"[^A-Z]+", plain(t.get("tenant_name")).upper()) if len(w) > 2 and w.lower() not in skip]
 
 
+def spread(t, first, amount, paid):
+    """One deposit over the months it pays: [(month, dollars)], from `first` on, the rest of a month before the next one; up to
+    six months. None when it is more than that. paid = {(tenancy, month): received so far}."""
+    rent, left, out = int(round((t["rent"] or 0) * 100)), int(round(amount * 100)), []
+    if not rent:
+        return [(first, amount)]
+    y, m = int(first[:4]), int(first[5:7])
+    for k in range(6):
+        n = y * 12 + m - 1 + k
+        ym = "%04d-%02d" % (n // 12, n % 12 + 1)
+        room = rent - int(round(paid.get((t["id"], ym), 0) * 100))
+        if room > 0:
+            out.append((ym, min(room, left) / 100.0))
+            left -= min(room, left)
+        if left <= 0:
+            return out
+    return None
+
+
+def paid_map(pf, items=()):
+    """What each tenant has paid per month: the ledger plus the lines already sorted in this file."""
+    paid = {}
+    for e in pf["ledger"]:
+        if e["category"] == "rent" and e.get("tenancy_id"):
+            k = (e["tenancy_id"], e.get("rent_month"))
+            paid[k] = paid.get(k, 0) + e["amount"]
+    for x in items:
+        if x["group"] == "ready" and x["category"] == "rent" and x["tenancy_id"]:
+            for ym, v in x.get("parts") or [(x["rent_month"], x["amount"])]:
+                paid[(x["tenancy_id"], ym)] = paid.get((x["tenancy_id"], ym), 0) + v
+    return paid
+
+
 def sort(lines, pf):
     """pf = get_portfolio's reply (gl.data()). Pure sorting: nothing is saved."""
     props = [p for p in pf["properties"] if not p.get("archived")]
@@ -343,12 +376,14 @@ def sort(lines, pf):
     rules = dict((r["needle"], r) for r in (pf.get("books") or {}).get("rules", []))
     regular = list((pf.get("books") or {}).get("regular", []))
     free = {}      # (kind, cents) -> ledger entries nobody matched yet, so two equal charges need two equal entries
-    paid = {}      # (tenancy, month) -> received so far
+    paid = paid_map(pf)      # (tenancy, month) -> received so far
+    payers = dict((k, v.get("tenancy_id")) for k, v in ((pf.get("plan") or {}).get("payer") or {}).items())   # who sends whose rent, learned from earlier files
+    several = {}   # (tenancy, day, cents) -> rent entries of one deposit that paid several months
     for e in pf["ledger"]:
         free.setdefault((e["kind"], int(round(e["amount"] * 100))), []).append({"day": _day(e["date"]), "e": e})
         if e["category"] == "rent" and e.get("tenancy_id"):
-            k = (e["tenancy_id"], e.get("rent_month"))
-            paid[k] = paid.get(k, 0) + e["amount"]
+            several.setdefault((e["tenancy_id"], e["date"]), []).append(e)
+    several = [(es, _day(es[0]["date"]), int(round(sum(e["amount"] for e in es) * 100))) for es in several.values() if len(es) > 1]
     places = [(p, [w for w in re.split(r"[^A-Z0-9]+", plain(p["name"] + " " + (p.get("address") or "")).upper()) if len(w) > 3 and not w.isdigit()
                    and w not in ("STREET", "AVENUE", "ROAD", "LANE", "HOUSE", "DUPLEX", "TRIPLEX", "CONDO", "COTTAGE", "UNIT")]) for p in props]
     out = []
@@ -358,7 +393,7 @@ def sort(lines, pf):
         low = up.lower()
         words = re.split(r"[^A-Z]+", up)
         s = dict(ln, needle=needle_of(ln["text"]), kind=kind, group="ask", category="", property_id=only, tenancy_id=None, rent_month=None,
-                 regular_id=None, why="")
+                 regular_id=None, why="", parts=None)
         out.append(s)
         # already there?
         day = _day(ln["date"])
@@ -366,7 +401,17 @@ def sort(lines, pf):
         if near:
             free[(kind, cents)].remove(near[0])
             e = near[0]["e"]
-            s.update(group="have", category=e["category"], property_id=e.get("property_id"), why="In your ledger on " + e["date"])
+            s.update(group="have", category=e["category"], property_id=e.get("property_id"), tenancy_id=e.get("tenancy_id"), rent_month=e.get("rent_month"), why="In your ledger on " + e["date"])
+            continue
+        whole = next((x for x in several if kind == "income" and x[2] == cents and abs(x[1] - day) <= 5), None)
+        if whole:
+            several.remove(whole)
+            for e in whole[0]:
+                rest = free.get(("income", int(round(e["amount"] * 100))), [])
+                rest[:] = [x for x in rest if x["e"] is not e]
+            e = whole[0][0]
+            s.update(group="have", category="rent", property_id=e.get("property_id"), tenancy_id=e.get("tenancy_id"), rent_month=e.get("rent_month"),
+                     why="In your ledger on %s, as %d months" % (e["date"], len(whole[0])))
             continue
         needle = str(s["needle"] or "")
         rule = rules.get(needle) if len(needle) >= 3 else None
@@ -374,7 +419,7 @@ def sort(lines, pf):
             s.update(group="out", category="skip", why="You left this out before")
             continue
         if kind == "income":
-            _income(s, tens, paid, words, cents)
+            _income(s, tens, paid, words, cents, payers.get(needle) if len(needle) >= 3 else None)
             if s["group"] == "ready" or s["tenancy_id"]:
                 continue
             if rule and rule["category"] != "skip":
@@ -405,14 +450,15 @@ def sort(lines, pf):
     return out
 
 
-def _income(s, tens, paid, words, cents):
-    """Whose rent is it? The full (or remaining) amount for an open month, a name on the line, or both."""
+def _income(s, tens, paid, words, cents, payer=None):
+    """Whose rent is it? The sender you matched before, the full (or remaining) amount for an open month, a name on the line, or both."""
     best = []
-    for t in tens:
+    known = [t for t in tens if t["id"] == payer]
+    for t in known or tens:
         rent = int(round((t["rent"] or 0) * 100))
         if not rent:
             continue
-        named = any(w in words for w in _names(t))
+        named = bool(known) or any(w in words for w in _names(t))
         for i, ym in enumerate(_months_near(s["date"])):
             if t.get("start_date") and ym < t["start_date"][:7]:
                 continue
@@ -420,7 +466,7 @@ def _income(s, tens, paid, words, cents):
             left = rent - got
             if left <= 0:
                 continue
-            if cents == left or (named and cents <= left):
+            if cents == left or named:
                 best.append(((4 if cents == left else 0) + (5 if named else 0) - i, t, ym, named, cents == left))
                 break
     if not best:
@@ -429,12 +475,20 @@ def _income(s, tens, paid, words, cents):
     score, t, ym, named, full = best[0]
     tie = len(best) > 1 and best[1][0] == score
     s.update(category="rent", property_id=t["property_id"], tenancy_id=t["id"], rent_month=ym,
-             why=("Rent: name and amount match" if named and full else "Part of the rent: the name matches" if named else "Same amount as the rent"))
+             why=(("Rent: same sender as before" if known else "Rent: name and amount match") if named and full else "Part of the rent: " + ("same sender as before" if known else "the name matches")
+                  if named else "Same amount as the rent"))
     if tie:
         s.update(tenancy_id=None, property_id=None, why="Two tenants pay this amount: whose rent is it?")
         return
+    parts = spread(t, ym, cents / 100.0, paid)
+    if parts is None:
+        s.update(why="More than six months of rent from this tenant: what is it?", tenancy_id=None, category="", rent_month=None)
+        return
+    if len(parts) > 1:
+        s.update(parts=parts, why="More than one month: " + ("same sender as before" if known else "the name matches"))
     s["group"] = "ready"
-    paid[(t["id"], ym)] = paid.get((t["id"], ym), 0) + cents / 100.0
+    for m, v in parts:
+        paid[(t["id"], m)] = paid.get((t["id"], m), 0) + v
 
 
 def totals(items):

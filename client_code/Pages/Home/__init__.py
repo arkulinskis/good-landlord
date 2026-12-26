@@ -36,9 +36,13 @@ def attention(d):
         if s["state"] not in ("late", "due", "part") or s["days"] < 0:
             continue
         late = s["days"]
+        st = gl.nudge_state(t, s, ym)
+        if st["say"] == "agreed":
+            continue  # they told you a day, and it hasn't come yet
+        note = gl.nudge_note(st)
         items.append({"go": "#money/rent", "icon": "receipt", "cls": "bad" if late > 5 else "warn",
                       "t": ("Rest of the rent: " if s["got"] else "Rent not recorded: ") + t["tenant_name"],
-                      "s": gl.money(s["left"]) + " was due " + ("today" if late == 0 else state.plural(late, "day") + " ago") + " · " + t["property_name"]})
+                      "s": gl.money(s["left"]) + " was due " + ("today" if late == 0 else state.plural(late, "day") + " ago") + " · " + (note if note else t["property_name"])})
     due = gl.regular_due()
     if due:
         items.append({"go": "#money/regular", "icon": "refresh", "cls": "", "t": state.plural(len(due), "regular cost") + " to confirm",
@@ -61,6 +65,14 @@ def attention(d):
                           "s": t["property_name"] + " · reply in the record"})
             continue
         end = (t.get("end_date") or "")[:10]
+        if gl.region() == "qc":
+            s = gl.lease_state(t)
+            if s["state"] == "act" or (s["state"] == "plan" and s.get("open")):
+                n = s.get("notice")
+                items.append({"go": router.href("increase", t["id"]), "icon": "calendar", "cls": "warn" if s["state"] == "act" else "",
+                              "t": s["text"] + ": " + t["tenant_name"],
+                              "s": (gl.money(n["new"]) + " from " + gl.fmt_date(n["start"]) if n else "Your tenant should have it by " + gl.fmt_date(s["by"])) + " · " + t["property_name"]})
+            continue
         if not end or rn.get("status") == "sent":
             continue
         days = gl.days_between(today, end)
@@ -76,6 +88,12 @@ def attention(d):
             if 0 <= days <= 7:
                 items.append({"go": router.href("tenancy", k["tenancy_id"]), "icon": "calendar", "cls": "",
                               "t": k["title"] + (" today" if days == 0 else " tomorrow" if days == 1 else " in %d days" % days), "s": k["where"]})
+    for x in gl.plan()["dates"]:
+        p = gl.prop(x["property_id"])
+        days = gl.days_between(today, x["day"])
+        if p and not p.get("archived") and days <= 21:
+            items.append({"go": "#tenants/leases", "icon": gl.DATE_ICON.get(x["kind"], "calendar"), "cls": "warn" if days < 7 else "",
+                          "t": x["title"] + (" today" if days == 0 else " in " + state.plural(days, "day") if days > 0 else ", " + state.plural(-days, "day") + " late"), "s": p["name"]})
     return items
 
 

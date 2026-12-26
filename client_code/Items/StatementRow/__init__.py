@@ -33,7 +33,9 @@ class StatementRow(StatementRowTemplate):
         t = gl.tenancy(x["tenancy_id"]) if x["tenancy_id"] else None
         p = gl.prop(x["property_id"])
         if t:
-            return "Rent, " + t["tenant_name"] + (", " + gl.month_name(x["rent_month"]) if x["rent_month"] else "")
+            ps = x.get("parts") or []
+            when = " and ".join(["%s (%s)" % (gl.month_name(ym), gl.money(v, cents=v % 1 > 0)) for ym, v in ps]) if ps else gl.month_name(x["rent_month"]) if x["rent_month"] else ""
+            return "Rent, " + t["tenant_name"] + (", " + when if when else "")
         return gl.category(x["category"])["label"] + (", " + p["name"] if p else "")
 
     def _open(self):
@@ -64,7 +66,7 @@ class StatementRow(StatementRowTemplate):
             return self._send({"group": "ready", "category": "rent", "tenancy_id": t["id"], "property_id": t["property_id"], "rent_month": month, "why": "Sorted by you"})
         self.prop_box.visible = True
         if cat and self.prop_box.selected_value:
-            self._send({"group": "ready", "category": cat, "property_id": self.prop_box.selected_value, "tenancy_id": None, "rent_month": None, "why": "Sorted by you"})
+            self._send({"group": "ready", "category": cat, "property_id": self.prop_box.selected_value, "tenancy_id": None, "rent_month": None, "parts": None, "why": "Sorted by you"})
 
     def _send(self, change):
         self.parent.raise_event("x-set", line=self.item, change=change)
@@ -85,4 +87,4 @@ class StatementRow(StatementRowTemplate):
     @handle("keep_button", "click")
     def keep_button_click(self, **event_args):
         """Not the same payment after all: sort it like a new line."""
-        self._send({"group": "ask", "group0": "ask", "why": "", "tenancy_id": None, "rent_month": None})
+        self._send({"group": "ask", "group0": "ask", "why": "", "tenancy_id": None, "rent_month": None, "parts": None})

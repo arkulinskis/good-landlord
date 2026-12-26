@@ -20,10 +20,19 @@ toolbox_item:
       </dl><p class="muted" anvil:dom-node="say"></p></div>
     </section>
     <section>
-      <div class="ui-row between"><h2>The next 18 months</h2><div class="gl-key"><span><i class="ls-k now"></i>Lease</span><span><i class="ls-k offer"></i>Offered</span><span><i class="ls-k by"></i>Send the offer by</span></div></div>
+      <div class="ui-row between"><h2>The next 18 months</h2><div class="gl-key"><span><i class="ls-k now"></i>Lease</span><span><i class="ls-k offer"></i>Offered</span><span><i class="ls-k by"></i><span anvil:dom-node="by_key">Send the offer by</span></span></div></div>
       <div class="ls-scale" aria-hidden="true"><span></span><div anvil:dom-node="scale"></div><span></span></div>
       <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Good_Landlord.Items.LeaseRow"></anvil-component>
-      <p class="ui-hint">The marks use 60 days of notice. Check your lease and local rules for the exact notice and any limit on increases.</p>
+      <p class="ui-hint" anvil:dom-node="hint"></p>
     </section>
   </div>
+  <section class="rd" anvil:name="dates_part">
+    <div class="ui-row between"><h2>Every date, every door</h2>
+      <div class="ui-row"><anvil-component type="DropDown" name="kind_box"></anvil-component><anvil-component type="Button" name="add_date" prop:text="Add a date" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+        <anvil-component type="Button" name="ics_button" prop:text="To my calendar" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component></div></div>
+    <div class="rd-strip" aria-hidden="true" anvil:dom-node="strip"></div>
+    <anvil-component type="RepeatingPanel" name="dates_panel" prop:item_template="Good_Landlord.Items.RadarRow"></anvil-component>
+    <p class="muted" anvil:name="no_dates">Nothing here yet. Add the day your insurance renews, or when the alarms were last tested.</p>
+    <p class="ui-hint">You see these when you open the app. For a reminder on your phone, put them in your calendar: the file rings one or two weeks ahead.</p>
+  </section>
 </div>

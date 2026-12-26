@@ -121,18 +121,41 @@ class Tenancy(TenancyTemplate):
             text = ("The lease ends in %s. Plan the renewal and send the offer through the record: it's your proof of notice." % state.plural(days, "day"))                 if days >= 0 else "The lease end date has passed."
         else:
             text = "Open-ended lease. Changing the rent? Send it as a renewal offer, so your tenant's answer is on record."
+        qc = (self.D.get("prefs") or {}).get("region") == "qc"
+        inc = self.D.get("increase") or {}
+        if qc and not rn:
+            n, a = inc.get("notice"), (inc.get("answer") or {}).get("what")
+            if n and not inc.get("applied"):
+                text = "Rent notice received on %s: %s from %s. %s" % (gl.fmt_date(n["given"]), gl.money(n["new"]), gl.fmt_date(n["start"]), {
+                    "accepted": name + " accepted.", "none": "No answer, so it is accepted.", "refused": name + " refused.", "leaving": name + " is leaving."}.get(a, "Waiting for the answer."))
+            else:
+                text = "Changing the rent in Québec takes a notice in time. The helper does the Tribunal's calculation and drafts it."
         self.dom_nodes["renew_text"].textContent = text
+        self.no_reports_text(qc)
         active = t["status"] != "ended"
         self.renew_button.visible = active and not apply_ok
-        self.renew_button.text = "New offer" if rn and rn["status"] in ("sent", "talk") else "Plan renewal"
+        self.renew_button.text = "Rent increase" if qc else "New offer" if rn and rn["status"] in ("sent", "talk") else "Plan renewal"
         self.apply_button.visible = apply_ok
         self.report_button.visible = True
 
+    def no_reports_text(self, qc):
+        self.dom_nodes["no_reports_t"].textContent = "No condition report yet. Walk through the home at move-in, with photos, and both sign: it settles " + ("what was already there" if qc else "deposit questions") + " later."
+
+    def _photo_calls(self):
+        """What the report dialogs need to keep photos: upload links, and sealing them to a room of a report."""
+        if not self.D.get("photos_on"):
+            return {"tickets": None, "attach": None}
+        return {"tickets": lambda items: anvil.server.call("photo_tickets", self.tid, items),
+                "attach": lambda seq, room, ids: anvil.server.call("landlord_report_photos", self.tid, seq, room, ids)}
+
     def _report(self, report, **event_args):
-        def answer(agree, note):
-            return anvil.server.call("landlord_report_answer", self.tid, report["seq"], agree, note)
-        if alert(ReportView(report=report, side="landlord", answer=answer), buttons=[], role="app-dialog", large=True, dismissible=True):
-            state.toast("Answer sealed in the record", "ok")
+        def answer(agree, note, signed):
+            return anvil.server.call("landlord_report_answer", self.tid, report["seq"], agree, note, signed)
+        reps = (self.D.get("agreements") or {}).get("reports") or []
+        r = alert(ReportView(report=report, side="landlord", answer=answer, before=next((x for x in reps if x["seq"] == report.get("compared_to")), None),
+                             region=(self.D.get("prefs") or {}).get("region"), **self._photo_calls()), buttons=[], role="app-dialog", large=True, dismissible=True)
+        if r:
+            state.toast("Photos sealed in the record" if r == "photos" else "Answer sealed in the record", "ok")
             self._load(quiet=True)
 
     @handle("report_button", "click")
@@ -141,10 +164,10 @@ class Tenancy(TenancyTemplate):
         move_in = next((r for r in reps if r["kind"] == "move_in"), None)
         ended = self.D["tenancy"]["status"] == "ended"
 
-        def send(kind, rooms, note):
-            return anvil.server.call("landlord_report", self.tid, kind, rooms, note)
+        def send(kind, rooms, note, signed):
+            return anvil.server.call("landlord_report", self.tid, kind, rooms, note, signed)
         r = alert(ConditionReport(send=send, kind="move_out" if (move_in or ended) else "move_in",
-                                  move_in_rooms=move_in["rooms"] if move_in else None),
+                                  move_in_rooms=move_in["rooms"] if move_in else None, region=(self.D.get("prefs") or {}).get("region"), **self._photo_calls()),
                   buttons=[], role="app-dialog", large=True, dismissible=True)
         if r:
             state.toast("Report sealed. Your tenant can agree or say what isn't right.", "ok")
@@ -152,7 +175,7 @@ class Tenancy(TenancyTemplate):
 
     @handle("renew_button", "click")
     def renew_button_click(self, **event_args):
-        if RenewalPlan.plan(self.D["tenancy"]):
+        if RenewalPlan.plan(self.D["tenancy"], region=(self.D.get("prefs") or {}).get("region") or "ca"):
             self._load(quiet=True)
 
     @handle("apply_button", "click")

@@ -3,6 +3,7 @@ from anvil import *
 
 from ._anvil_designer import EntryFormTemplate
 from ... import gl, state
+from ..SplitCost import SplitCost
 
 
 IMPROVES = ("new roof", "new kitchen", "new furnace", "new window", "renovat", "addition", "remodel", "replace roof", "roof replacement")
@@ -32,12 +33,16 @@ class EntryForm(EntryFormTemplate):
         self.date_box.text = e.get("date") or ""
         self.memo_box.text = e.get("memo") or ""
         self.receipts.load(e.get("receipts"))
+        self.receipts.add_event_handler("x-use", self._read)
         self._kind(e.get("kind") or "expense", e.get("category"))
 
     def _kind(self, kind, category=None):
         self._k = kind
         self.out_button.classes["on"] = kind == "expense"
         self.in_button.classes["on"] = kind == "income"
+        self.split_button.visible = kind == "expense" and gl.plan()["ready"]
+        if self._e.get("id") and gl.plan()["split"].get(self._e["id"]):
+            self.split_button.text = "See the split"
         cats = [c for c in gl.data()["categories"] if c["kind"] == kind]
         self.cat_box.items = [(c["label"] + (" · capital" if c.get("claim") == "capital" else " · not claimable" if c.get("claim") == "no" else ""), c["id"]) for c in cats]
         ids = [c["id"] for c in cats]
@@ -74,8 +79,40 @@ class EntryForm(EntryFormTemplate):
     def in_click(self, event):
         self._kind("income")
 
+    def _read(self, values, **event_args):
+        """Suggestions from the photo the owner ticked. What they typed themselves in "What for" stays."""
+        if "amount" in values:
+            self.amount_box.text = "%.2f" % values["amount"]
+        if "date" in values:
+            self.date_box.text = values["date"]
+        if "memo" in values and not (self.memo_box.text or "").strip():
+            self.memo_box.text = values["memo"]
+        if values.get("category"):
+            c = gl.category(values["category"])
+            if c["kind"] == self._k:
+                self.cat_box.selected_value = c["id"]
+        self._hint()
+        state.focus(self.memo_box)
+
+    @handle("split_button", "click")
+    def split_button_click(self, **event_args):
+        """Save first, then share the bill out: the shares belong to a saved entry."""
+        if not self._store():
+            return
+        self._saved = True
+        entry = dict(self._e, amount=gl.num(self.amount_box.text), memo=self.memo_box.text or gl.category(self.cat_box.selected_value)["label"], property_id=self.prop_box.selected_value,
+                     date=self.date_box.text)
+        if alert(SplitCost(entry=entry), buttons=[], role="app-dialog", large=True, dismissible=True):
+            self.raise_event("x-close-alert", value="changed")
+
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
+        r = self._store()
+        if r:
+            self.raise_event("x-close-alert", value=r)
+
+    def _store(self):
+        """Save the entry and its waiting receipts. The reply, or None (the message is under the form)."""
         v = {"kind": self._k, "property_id": self.prop_box.selected_value, "category": self.cat_box.selected_value,
              "amount": self.amount_box.text, "date": self.date_box.text, "memo": self.memo_box.text}
         if self._e.get("tenancy_id"):
@@ -89,8 +126,8 @@ class EntryForm(EntryFormTemplate):
             if problem:
                 self._saved = True
                 self._fail("The entry is saved, but not the receipt: " + problem)
-                return
-            self.raise_event("x-close-alert", value=r)
+                return None
+        return r
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):

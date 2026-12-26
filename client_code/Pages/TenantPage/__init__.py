@@ -111,6 +111,8 @@ class TenantPage(TenantPageTemplate):
         reps = [dict(r, side="tenant") for r in ag.get("reports") or []]
         self.reports_panel.items = reps
         self.no_reports.visible = not reps
+        self.dom_nodes["no_reports_t"].textContent = "No condition report yet. Moving in or out? Photograph each room and write down what isn't perfect: it's dated and sealed, " + (
+            "so you both know what was there before you." if self.D.get("region") == "qc" else "so the deposit is fair for both of you.")
         todo = next((r for r in reps if r["author_kind"] != "tenant" and not r.get("answer")), None)
         self._todo_report = todo
         self.report_banner.visible = todo is not None
@@ -232,12 +234,21 @@ class TenantPage(TenantPageTemplate):
         self._open_task(task_id)
 
     def _report(self, report, **event_args):
-        def answer(agree, note):
-            return anvil.server.call("tenant_report_answer", self.token, report["seq"], agree, note, self._my_name())
-        if alert(ReportView(report=report, side="tenant", answer=answer),
-                 buttons=[], role="app-dialog", large=True, dismissible=True):
-            state.toast("Your answer is sealed in the record", "ok")
+        def answer(agree, note, signed):
+            return anvil.server.call("tenant_report_answer", self.token, report["seq"], agree, note, self._my_name(), signed)
+        reps = (self.D.get("agreements") or {}).get("reports") or []
+        r = alert(ReportView(report=report, side="tenant", answer=answer, before=next((x for x in reps if x["seq"] == report.get("compared_to")), None),
+                             region=self.D.get("region"), **self._photo_calls()), buttons=[], role="app-dialog", large=True, dismissible=True)
+        if r:
+            state.toast("Photos sealed in the record" if r == "photos" else "Your answer is sealed in the record", "ok")
             self._load(quiet=True)
+
+    def _photo_calls(self):
+        """What the report dialogs need to keep photos: upload links, and sealing them to a room of a report."""
+        if not self.D.get("photos_on"):
+            return {"tickets": None, "attach": None}
+        return {"tickets": lambda items: anvil.server.call("tenant_photo_tickets", self.token, items, self._my_name()),
+                "attach": lambda seq, room, ids: anvil.server.call("tenant_report_photos", self.token, seq, room, ids, self._my_name())}
 
     @handle("check_button", "click")
     def check_button_click(self, **event_args):
@@ -249,10 +260,11 @@ class TenantPage(TenantPageTemplate):
         reps = (self.D.get("agreements") or {}).get("reports") or []
         move_in = next((r for r in reps if r["kind"] == "move_in"), None)
 
-        def send(kind, rooms, note):
-            return anvil.server.call("tenant_report", self.token, kind, rooms, note, self._my_name())
+        def send(kind, rooms, note, signed):
+            return anvil.server.call("tenant_report", self.token, kind, rooms, note, self._my_name(), signed)
         if alert(ConditionReport(send=send, kind="move_out" if move_in else "move_in", move_in_rooms=move_in["rooms"] if move_in else None,
-                                 lead="Go room by room and note anything that isn't perfect. Your landlord can agree or say what they see."),
+                                 lead="Go room by room: a photo or two, and a word on anything that isn't perfect. Your landlord can agree or say what they see.",
+                                 region=self.D.get("region"), **self._photo_calls()),
                  buttons=[], role="app-dialog", large=True, dismissible=True):
             state.toast("Report sealed in the record", "ok")
             self._load(quiet=True)

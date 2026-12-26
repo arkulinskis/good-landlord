@@ -41,7 +41,7 @@
               <div class="ui-card gl-agree">
                 <h3 class="card-h">Condition reports</h3>
                 <anvil-component type="RepeatingPanel" name="reports_panel" prop:item_template="Good_Landlord.Items.ReportRow" prop:role='["tc-tasks"]'></anvil-component>
-                <p class="muted small tc-none" anvil:name="no_reports">No condition report yet. Moving in or out? Write down each room's condition: it's dated and sealed, so the deposit is fair for both of you.</p>
+                <p class="muted small tc-none" anvil:name="no_reports"><span anvil:dom-node="no_reports_t"></span></p>
                 <div class="ui-row"><anvil-component type="Button" name="report_button" prop:text="Write a condition report" prop:role='["btn", "btn-sm", "ic-book"]'></anvil-component></div>
               </div>
               <div class="ui-card">

@@ -36,6 +36,7 @@ toolbox_item:
     <p class="ui-note" anvil:name="example_note">This is an example made from your own tenants. Look around: it can't be saved.</p>
     <p class="ui-note" anvil:name="order_note"><span anvil:dom-node="order"></span> <anvil-component type="Button" name="order_button" prop:text="Swap day and month" prop:role='["btn", "btn-sm"]'></anvil-component></p>
     <p class="small muted" anvil:name="unread_note"><span anvil:dom-node="unread"></span></p>
+    <div class="im-who" anvil:name="who_part"><h3>Rent, by tenant</h3><ul anvil:dom-node="who"></ul></div>
     <div class="im-bar" aria-hidden="true"><span class="ask" anvil:dom-node="bar_ask"></span><span class="ready" anvil:dom-node="bar_ready"></span><span class="have" anvil:dom-node="bar_have"></span><span class="out" anvil:dom-node="bar_out"></span></div>
     <div class="im-tabs" role="group" aria-label="Lines to show">
       <button type="button" data-g="ask" class="ask" anvil:dom-node="tab_ask" anvil:on-dom:click="self.tab_click"><b anvil:dom-node="n_ask"></b> Need you</button>

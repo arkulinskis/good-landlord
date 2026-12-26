@@ -9,11 +9,14 @@ from ... import gl, lifetime, pack, state
 
 class PackPanel(PackPanelTemplate):
     """Money -> Taxes: is the year ready for the accountant (checklist, free), and the pack itself (.zip with a summary per
-    property, tables and receipts; part of lifetime access)."""
+    property, tables and receipts; part of lifetime access), and the read-only link for the accountant (Pages/Books; making one is part of it too)."""
 
     def __init__(self, **properties):
         self._year = ""
         super().__init__(**properties)
+        self.links_panel.add_event_handler("x-end", self._end)
+        state.set_control_attr(self.who_box, "maxlength", 60)
+        state.set_control_attr(self.who_box, "aria-label", "Your accountant's name")
 
     def load(self, year):
         self._year = year
@@ -28,6 +31,37 @@ class PackPanel(PackPanelTemplate):
             (", and your " + state.plural(n, "receipt") + "." if n else ". Receipts you add go in too.")
         self.price_note.visible = lifetime.gate_on() and not lifetime.unlocked()
         self.zip_button.text = "Download the " + year + " pack"
+        self.link_part.visible = gl.plan()["ready"]
+        self.link_button.text = "Make a link for " + year
+        links = gl.plan()["links"]
+        self.links_panel.items = [x for x in links if not x["ended"]] + [x for x in links if x["ended"]][:3]
+
+    @handle("link_button", "click")
+    def link_button_click(self, **event_args):
+        if not lifetime.gate("The accountant link"):
+            return
+        self.link_button.enabled = False
+        try:
+            r = anvil.server.call("make_accountant_link", self._year, self.who_box.text or "")
+        finally:
+            self.link_button.enabled = True
+        if r.get("locked"):
+            lifetime.offer("The accountant link")
+            return
+        if not r.get("ok"):
+            state.toast(r.get("error") or "That didn't work.", "error")
+            return
+        gl.plan()["links"].insert(0, r["link"])
+        self.who_box.text = ""
+        self.load(self._year)
+        gl.copy_text(gl.page_link("books", r["link"]["token"]), "Link made and copied. Send it to your accountant.")
+
+    def _end(self, link, **event_args):
+        if confirm("Whoever has it sees a closed page from now on.", title="End this link?", buttons=[("Cancel", False), ("End it", True)], role="app-dialog") and state.call("end_accountant_link", link["id"]):
+            for x in gl.plan()["links"]:
+                if x["id"] == link["id"]:
+                    x.update(ended=True, token="")
+            self.load(self._year)
 
     @handle("zip_button", "click")
     def zip_button_click(self, **event_args):

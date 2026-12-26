@@ -1,0 +1,24 @@
+---
+custom_component: true
+help_text: |-
+  Reads a receipt photo on the device and shows what it found next to the picture, each line to tick or not.
+toolbox_item:
+  group: Good Landlord
+  title: Receipt reader
+---
+<div class="rr">
+  <div class="rr-start" anvil:name="start_part"><anvil-component type="Button" name="read_button" prop:text="Read the photo for me" prop:role='["btn", "btn-sm", "ic-sparkle"]'></anvil-component><span class="ui-hint" anvil:dom-node="hint"></span></div>
+  <p class="ui-hint rr-step" role="status" anvil:dom-node="step"></p>
+  <div class="rr-found" anvil:name="found_part">
+    <a class="rr-pic" target="_blank" rel="noopener" anvil:dom-node="pic_link" aria-label="The photo, full size"><img alt="Your receipt" anvil:dom-node="pic"></a>
+    <div>
+      <h3>Is this right?</h3>
+      <div class="rr-line" anvil:name="amount_line"><anvil-component type="CheckBox" name="amount_ok" prop:text="Amount"></anvil-component><b class="num" anvil:dom-node="amount"></b><span class="small" anvil:dom-node="amount_why"></span></div>
+      <div class="rr-line" anvil:name="date_line"><anvil-component type="CheckBox" name="date_ok" prop:text="Date"></anvil-component><b anvil:dom-node="date"></b><anvil-component type="DropDown" name="date_box"></anvil-component><span class="small" anvil:dom-node="date_why"></span></div>
+      <div class="rr-line" anvil:name="shop_line"><anvil-component type="CheckBox" name="shop_ok" prop:text="Shop"></anvil-component><b anvil:dom-node="shop"></b></div>
+      <div class="rr-line" anvil:name="cat_line"><anvil-component type="CheckBox" name="cat_ok" prop:text="Category"></anvil-component><b anvil:dom-node="cat"></b></div>
+      <p class="small rr-warn" anvil:name="cur_note"><span anvil:dom-node="cur"></span></p>
+      <div class="ui-row"><anvil-component type="Button" name="use_button" prop:text="Use these" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component><anvil-component type="Button" name="skip_button" prop:text="No, I'll type it" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+    </div>
+  </div>
+</div>

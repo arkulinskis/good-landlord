@@ -1,0 +1,151 @@
+<anvil-form layout="Good_Landlord.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap ri">
+      <div class="ri-head">
+        <anvil-component type="Label" name="title" prop:text="Rent increase in Québec" prop:role='["ri-title"]'></anvil-component>
+        <p class="muted">The Tribunal's yearly calculation, one line at a time, then the notice in French and the days you can give it. You check it, sign it and give it yourself.</p>
+        <div class="ri-pick" anvil:name="pick_part"><label class="ui-field"><span>Whose rent?</span><anvil-component type="DropDown" name="home_box"></anvil-component></label></div>
+      </div>
+      <div class="gl-banner" anvil:name="region_part"><i class="ic ic-pin"></i><span class="gl-banner-t">These are Québec's rules. Rentals in another province or country follow other ones, and this page doesn't cover them. Your account isn't set to Québec.</span>
+        <anvil-component type="Button" name="region_button" prop:text="My rentals are in Québec" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+      <p class="ui-note ri-example" anvil:name="example_note">An invented triplex, so you can see how it works. Type over it: your numbers stay in this browser.</p>
+
+      <div class="ri-grid">
+        <div class="ri-form">
+          <section>
+            <h2>The lease</h2>
+            <div class="gl-form-grid">
+              <label class="ui-field"><span>Rent now, a month</span><anvil-component type="TextBox" name="rent_box"></anvil-component></label>
+              <label class="ui-field"><span>Kind of lease</span><anvil-component type="DropDown" name="kind_box"></anvil-component></label>
+              <label class="ui-field"><span>New rent starts</span><anvil-component type="TextBox" name="start_box"></anvil-component></label>
+              <label class="ui-field" anvil:name="until_field"><span>Renewed until</span><anvil-component type="TextBox" name="until_box"></anvil-component></label>
+            </div>
+          </section>
+          <section>
+            <h2>The base percentage</h2>
+            <p class="ri-base" anvil:name="known_part"><b class="num" anvil:dom-node="base"></b> <span><span anvil:dom-node="base_for"></span>, <a target="_blank" rel="noopener" anvil:dom-node="u_rates">published by the Tribunal</a></span></p>
+            <div anvil:name="unknown_part">
+              <p class="muted" anvil:dom-node="base_wait"></p>
+              <div class="ui-row ri-base-row"><label class="ui-field"><span>Percentage</span><anvil-component type="TextBox" name="base_box" prop:placeholder="0.0"></anvil-component></label>
+                <anvil-component type="Button" name="trial_button" prop:role='["btn", "btn-sm"]'></anvil-component>
+                <a class="small" target="_blank" rel="noopener" anvil:dom-node="u_rates2">See the Tribunal's page</a></div>
+            </div>
+          </section>
+          <section>
+            <h2>The building</h2>
+            <p class="ui-hint" anvil:name="ledger_note">Filled in from your ledger. Check it against the bills: a missing home or a bill paid in two parts changes the result.</p>
+            <div class="gl-form-grid">
+              <label class="ui-field"><span>Homes in the building</span><anvil-component type="TextBox" name="homes_box"></anvil-component></label>
+              <label class="ui-field"><span>All their rents together, a month</span><anvil-component type="TextBox" name="homes_rent_box"></anvil-component><span class="ui-hint">Count empty homes and your own, at the rent they would bring.</span></label>
+            </div>
+            <details class="ri-more"><summary>Shops, parking, laundry</summary>
+              <div class="gl-form-grid">
+                <label class="ui-field"><span>Shops and offices, a month</span><anvil-component type="TextBox" name="shops_rent_box"></anvil-component></label>
+                <label class="ui-field"><span>Other income, a year</span><anvil-component type="TextBox" name="other_income_box"></anvil-component></label>
+              </div></details>
+          </section>
+          <section>
+            <h2>The bills, this time and last time</h2>
+            <p class="ui-hint">The whole building, a year. Only the part of a rise above the base percentage adds to the rent.</p>
+            <div class="ri-bills">
+              <h3>Municipal tax</h3>
+              <label class="ui-field"><span anvil:dom-node="y_tax"></span><anvil-component type="TextBox" name="tax_box"></anvil-component></label>
+              <label class="ui-field"><span anvil:dom-node="y_tax2"></span><anvil-component type="TextBox" name="tax_was_box"></anvil-component></label>
+              <h3>School tax</h3>
+              <label class="ui-field"><span anvil:dom-node="y_school"></span><anvil-component type="TextBox" name="school_box"></anvil-component></label>
+              <label class="ui-field"><span anvil:dom-node="y_school2"></span><anvil-component type="TextBox" name="school_was_box"></anvil-component></label>
+              <h3>Insurance</h3>
+              <label class="ui-field"><span anvil:dom-node="y_ins"></span><anvil-component type="TextBox" name="ins_box"></anvil-component></label>
+              <label class="ui-field"><span anvil:dom-node="y_ins2"></span><anvil-component type="TextBox" name="ins_was_box"></anvil-component></label>
+            </div>
+          </section>
+          <section>
+            <h2>Major work paid in <span anvil:dom-node="y_work"></span></h2>
+            <p class="ui-hint">A roof, windows, a new kitchen. Repairs and upkeep are already inside the base percentage.</p>
+            <anvil-component type="RepeatingPanel" name="works_panel" prop:item_template="Good_Landlord.Items.RiseWork"></anvil-component>
+            <div class="ui-row"><anvil-component type="Button" name="add_work" prop:text="Add a work" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="clear_button" prop:text="Empty the form" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+          </section>
+        </div>
+
+        <aside class="ri-side">
+          <div anvil:name="wait_part" class="ri-wait"><i class="ic ic-percent" aria-hidden="true"></i><p anvil:dom-node="wait_text"></p></div>
+          <div anvil:name="sum_part">
+            <p class="ri-big"><span class="num was" anvil:dom-node="now"></span> <i class="ic ic-arrow" aria-hidden="true"></i><span class="ri-sr"> to </span> <b class="num" anvil:dom-node="new"></b></p>
+            <p class="ri-pct num" anvil:dom-node="pct"></p>
+            <p class="ri-trial" anvil:name="trial_note"><i class="ic ic-info" aria-hidden="true"></i>A trial run with an older percentage, not the result for this lease.</p>
+            <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Good_Landlord.Items.RiseRow" prop:role='["ri-rows"]'></anvil-component>
+            <p class="small muted" anvil:dom-node="exact"></p>
+            <div class="ui-row ri-ask"><label class="ui-field"><span>Rent you will ask for</span><anvil-component type="TextBox" name="ask_box"></anvil-component></label>
+              <anvil-component type="Button" name="ask_reset" prop:text="Back to the calculation" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+            <p class="small" anvil:dom-node="ask_say"></p>
+          </div>
+          <div anvil:name="when_part"><div class="ri-when" anvil:dom-node="when">
+            <h2 anvil:dom-node="when_h"></h2><p anvil:dom-node="when_text"></p>
+            <div class="ri-line" role="img" anvil:dom-node="w_bar"><span class="span" anvil:dom-node="w_span"></span><span class="now" anvil:dom-node="w_now"><em>Today</em></span><span class="start" anvil:dom-node="w_start"><em>New rent</em></span></div>
+          </div></div>
+          <p class="small muted">A calculation to help you prepare, not legal advice. Your tenant may refuse, and only the Tribunal sets a rent. <a target="_blank" rel="noopener" anvil:dom-node="u_tool">Compare with the Tribunal's own tool</a>.</p>
+        </aside>
+      </div>
+
+      <section class="ri-notice" anvil:name="sheet_part">
+        <div class="ri-notice-side">
+          <h2>The notice</h2>
+          <p class="muted">Follows the wording the regulation asks for. The French one is what you hand over; the English one is our translation, to read along.</p>
+          <div class="ui-stack">
+            <label class="ui-field"><span>Tenants on the lease</span><anvil-component type="TextBox" name="tenants_box"></anvil-component></label>
+            <label class="ui-field"><span>Address of the home</span><anvil-component type="TextBox" name="address_box"></anvil-component></label>
+            <label class="ui-field"><span>Your name</span><anvil-component type="TextBox" name="landlord_box"></anvil-component></label>
+            <label class="ui-field"><span>Your address</span><anvil-component type="TextBox" name="landlord_address_box"></anvil-component></label>
+            <label class="ui-field"><span>Your phone</span><anvil-component type="TextBox" name="phone_box"></anvil-component></label>
+            <label class="ui-field"><span>Another change to the lease <em>(optional, in French)</em></span><anvil-component type="TextArea" name="other_box"></anvil-component></label>
+          </div>
+          <div class="ui-row">
+            <anvil-component type="Button" name="print_button" prop:text="Print the French notice" prop:role='["btn", "btn-primary", "ic-print"]'></anvil-component>
+            <anvil-component type="Button" name="copy_button" prop:text="Copy the text" prop:role='["btn", "ic-copy"]'></anvil-component>
+            <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-ghost", "ic-check"]'></anvil-component>
+          </div>
+          <p class="ui-note" anvil:name="trial_sheet">This is a trial run. Printing opens once the Tribunal's percentage for this lease is entered.</p>
+        </div>
+        <div>
+          <div class="ui-seg" role="group" aria-label="Language of the notice"><button type="button" anvil:name="fr_button" anvil:on-dom:click="self.fr_click">French, to hand over</button><button type="button" anvil:name="en_button" anvil:on-dom:click="self.en_click">English, to read</button></div>
+          <p class="small muted" anvil:name="en_note">A reading copy. Hand over the French notice.</p>
+          <article class="ri-sheet" anvil:dom-node="sheet"></article>
+        </div>
+      </section>
+
+      <section class="ri-after" anvil:name="after_part">
+        <h2 tabindex="-1" anvil:dom-node="after_h"></h2><p class="muted" anvil:dom-node="after_text"></p>
+        <div anvil:name="log_part" class="ui-row ri-log">
+          <label class="ui-field"><span>Received on</span><anvil-component type="TextBox" name="given_box"></anvil-component></label>
+          <label class="ui-field"><span>How</span><anvil-component type="DropDown" name="how_box"></anvil-component></label>
+          <anvil-component type="Button" name="log_button" prop:text="Write it in the record" prop:role='["btn", "btn-primary", "ic-seal"]'></anvil-component>
+        </div>
+        <div anvil:name="answer_part" class="ui-row">
+          <anvil-component type="Button" name="a_yes" prop:text="Accepted" prop:role='["btn", "ic-check"]'></anvil-component>
+          <anvil-component type="Button" name="a_no" prop:text="Refused" prop:role='["btn", "ic-x"]'></anvil-component>
+          <anvil-component type="Button" name="a_leave" prop:text="Leaving" prop:role='["btn", "ic-key"]'></anvil-component>
+          <anvil-component type="Button" name="a_none" prop:text="No answer in a month" prop:role='["btn", "btn-ghost"]'></anvil-component>
+        </div>
+        <div anvil:name="done_part" class="ui-row">
+          <anvil-component type="Button" name="apply_button" prop:text="Put the new rent in place" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+          <anvil-component type="Button" name="undo_button" prop:text="Change the answer" prop:role='["btn", "btn-ghost"]'></anvil-component>
+        </div>
+        <p anvil:name="link_line"><a href="https://www.tal.gouv.qc.ca/en" target="_blank" rel="noopener">Tribunal administratif du logement</a></p>
+      </section>
+
+      <section class="ri-not">
+        <div><h2>When this isn't for you</h2>
+          <ul><li><b>A building five years old or less, or a co-op.</b> If the restrictions section of the lease says so, the Tribunal can't set the rent and a tenant who refuses has to leave. The lease must have said it first, with the highest rent you may ask when it was signed after 20 February 2024.</li>
+          <li><b>Low-rental housing, seniors' residences with services, mobile-home land.</b> They have their own calculation.</li>
+          <li><b>A new tenant or a lease someone took over.</b> Other rules decide what you may ask.</li>
+          <li><b>New running costs, or a grant that ends.</b> The Tribunal has lines for these; this page doesn't. Use its own tool.</li>
+          <li><b>A home outside Québec.</b> Not covered.</li></ul></div>
+        <div><h2>Where the rules come from</h2>
+          <p>Read on the Tribunal administratif du logement's site on <span anvil:dom-node="checked"></span>. Look there before you rely on a figure.</p>
+          <ul><li><a target="_blank" rel="noopener" anvil:dom-node="u_notice">Notices, time limits and answers</a></li><li><a target="_blank" rel="noopener" anvil:dom-node="u_model">The Tribunal's own model notice (PDF)</a></li></ul>
+          <p class="small muted">Not sure about your case? The Tribunal answers questions for free, and a notary or lawyer can check a notice.</p></div>
+      </section>
+      <div class="gl-banner cx-cta" anvil:name="guest_part"><i class="ic ic-calendar"></i><span class="gl-banner-t"><b>Next year, filled in for you.</b> Keep your rents and bills in Good Landlord and it brings the numbers, the dates and the answer together. One home is free.</span><a class="ui-btn primary" href="#auth/signup">Start free</a></div>
+    </div>
+  </anvil-block>
+</anvil-form>

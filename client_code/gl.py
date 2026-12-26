@@ -79,6 +79,14 @@ def load(quiet=False):
     return d
 
 
+def show_portfolio(d):
+    """Another portfolio than your own on the page (Pages/Books: what an accountant's link sends). None = forget it."""
+    _d["data"] = d
+    if d:
+        window.GL.setData(_js(d))
+        set_currency((d.get("prefs") or {}).get("currency"))
+
+
 def data():
     return _d["data"]
 

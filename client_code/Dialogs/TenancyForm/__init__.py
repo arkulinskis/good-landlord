@@ -39,6 +39,9 @@ class TenancyForm(TenancyFormTemplate):
         self.start_box.text = str(t.get("start_date") or "")
         self.end_box.text = str(t.get("end_date") or "")
         self.deposit_box.text = _s(t.get("deposit") or "")
+        qc = gl.region() == "qc"
+        self.deposit_field.visible = not qc or bool(t.get("deposit"))
+        self.deposit_law.visible = qc
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):

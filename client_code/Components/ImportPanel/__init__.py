@@ -104,6 +104,7 @@ class ImportPanel(ImportPanelTemplate):
             self._node("tab_" + g).classList.toggle("on", g == self._tab)
         rows = [x for x in self._items if x["group0"] == self._tab]
         self.rows_panel.items = rows[:self._show]
+        self._who()
         self.more_button.visible = len(rows) > self._show
         self.empty_note.visible = not rows
         d["hint"].textContent = {
@@ -134,6 +135,8 @@ class ImportPanel(ImportPanelTemplate):
         x = self._items[line["i"]]
         x.update(change, touched=True, regular_id=None)
         n = 0
+        if x["category"] == "rent" and x["tenancy_id"] and x["group"] == "ready":
+            n = self._rent_line(x)
         if len(x["needle"]) >= 3 and x["category"] != "rent" and x["group"] != "ask":
             for y in self._items:
                 if y is not x and y["needle"] == x["needle"] and y["kind"] == x["kind"] and y["group"] == "ask" and not y["touched"]:
@@ -142,6 +145,44 @@ class ImportPanel(ImportPanelTemplate):
         if n:
             state.toast("Also sorted " + state.plural(n, "more line") + " from " + x["needle"].title(), "ok")
         self._draw()
+
+    def _rent_line(self, x):
+        """A deposit was given to a tenant: spread it over open months, and give the same sender's other lines to that tenant."""
+        t = gl.tenancy(x["tenancy_id"])
+        first = x["rent_month"]
+        todo = [x] + ([y for y in self._items if y is not x and y["needle"] == x["needle"] and y["kind"] == "income" and y["group"] == "ask" and not y["touched"]] if len(x["needle"]) >= 3 else [])
+        for y in todo:
+            y["group"] = "ask"
+        for y in todo:
+            parts = statement.spread(t, first if y is x else y["date"][:7], y["amount"], statement.paid_map(gl.data(), self._items))
+            if parts is None or not parts:
+                parts = [(first, y["amount"])] if y is x else None
+            if parts:
+                y.update(group="ready", category="rent", property_id=t["property_id"], tenancy_id=t["id"], rent_month=parts[0][0], parts=parts if len(parts) > 1 else None,
+                         why="Sorted by you" if y is x else "Same sender as the line you just sorted")
+        return len([y for y in todo[1:] if y["group"] == "ready"])
+
+    def _who(self):
+        """Deposits by tenant: who is in this file, and who isn't."""
+        got, out = {}, []
+        for x in self._items:
+            if x["tenancy_id"] and x["category"] == "rent" and x["group"] in ("ready", "have"):
+                got.setdefault(x["tenancy_id"], []).append(x)
+        days = sorted(x["date"] for x in self._items)
+        for t in gl.data()["tenancies"]:
+            if t["status"] != "active" or not (t["rent"] or 0) or (t.get("start_date") or "")[:10] > days[-1]:
+                continue
+            xs = got.get(t["id"], [])
+            if xs:
+                new = len([x for x in xs if x["group"] == "ready"])
+                text = gl.money(sum(x["amount"] for x in xs), cents=True) + (", %d new" % new if new else ", already in")
+            elif gl.days_between(days[0], days[-1]) >= 25:
+                text = "Nothing in this file"
+            else:
+                continue
+            out.append("<li class='%s'><i class='ic ic-%s' aria-hidden='true'></i><b>%s</b><span>%s</span></li>" % ("ok" if xs else "none", "check" if xs else "search", gl.esc(t["tenant_name"]), text))
+        self.dom_nodes["who"].innerHTML = "".join(out)
+        self.who_part.visible = bool(out) and any(x["amount"] > 0 for x in self._items)
 
     @handle("again_button", "click")
     def again_button_click(self, **event_args):
@@ -165,12 +206,11 @@ class ImportPanel(ImportPanelTemplate):
         self.save_button.enabled = False
         done = 0
         try:
-            for k in range(0, len(ready), 40):
-                part = ready[k:k + 40]
-                self.save_button.text = "Saving %d of %d" % (min(k + 40, len(ready)), len(ready))
-                r = state.call("import_lines", [{"date": x["date"], "amount": abs(x["amount"]), "category": x["category"], "property_id": x["property_id"],
-                                                 "tenancy_id": x["tenancy_id"], "rent_month": x["rent_month"], "regular_id": x["regular_id"],
-                                                 "memo": x["text"]} for x in part], rules[k:k + 40] if len(rules) > 40 else rules if k == 0 else [])
+            for part in _chunks(ready):
+                self.save_button.text = "Saving %d of %d" % (done + len(part), len(ready))
+                r = state.call("import_lines", [_line(x, ym, v, self.remember_box.checked) for x in part for ym, v in x.get("parts") or [(x["rent_month"], abs(x["amount"]))]],
+                               rules[:40])
+                rules = rules[40:]
                 if not r:
                     break
                 for x in part:
@@ -198,3 +238,22 @@ class ImportPanel(ImportPanelTemplate):
                    buttons=[("Cancel", False), ("Forget them", True)], role="app-dialog") and state.call("forget_rules"):
             gl.load()
             self.load()
+
+
+def _chunks(items, size=40):
+    """Groups of whole statement lines that stay within `size` ledger entries (a deposit for three months is three entries, saved together)."""
+    out, n = [[]], 0
+    for x in items:
+        k = len(x.get("parts") or [1])
+        if n + k > size:
+            out.append([])
+            n = 0
+        out[-1].append(x)
+        n += k
+    return [c for c in out if c]
+
+
+def _line(x, ym, amount, remember):
+    """One ledger entry for import_lines. payer: the sender's name on the line, remembered with its tenant when you matched it."""
+    return {"date": x["date"], "amount": abs(amount), "category": x["category"], "property_id": x["property_id"], "tenancy_id": x["tenancy_id"], "rent_month": ym,
+            "regular_id": x["regular_id"], "memo": x["text"], "payer": x["needle"] if remember and x["touched"] and x["category"] == "rent" and len(x["needle"]) >= 3 else ""}

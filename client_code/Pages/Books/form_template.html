@@ -1,0 +1,22 @@
+<anvil-form layout="Good_Landlord.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bk">
+      <div class="ui-empty" anvil:name="gone_part"><i class="ic ic-lock"></i><h1>This page is closed</h1><p anvil:dom-node="gone"></p><a class="ui-btn" href="#landing">Good Landlord</a></div>
+      <div anvil:name="main_part">
+        <div class="ui-page-head"><div><anvil-component type="Label" name="title" prop:role='["bk-title"]'></anvil-component><p class="muted" anvil:dom-node="sub"></p></div>
+          <div class="ui-row bk-acts"><anvil-component type="DropDown" name="prop_box"></anvil-component><anvil-component type="Button" name="print_button" prop:text="Print" prop:role='["btn", "ic-print"]'></anvil-component><anvil-component type="Button" name="zip_button" prop:text="Download everything" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component></div></div>
+        <p class="ui-note" anvil:name="demo_note">An example with invented rentals and tenants. This is what your accountant would open.</p>
+        <dl class="hm-nums"><div><dt>Income</dt><dd class="kpi num" anvil:dom-node="k_in"></dd></div><div><dt>Claimable costs</dt><dd class="kpi num" anvil:dom-node="k_out"></dd></div><div><dt>Net before depreciation</dt><dd class="kpi num" anvil:dom-node="k_net"></dd></div></dl>
+        <div class="bk-two">
+          <section><h2>Income</h2><anvil-component type="RepeatingPanel" name="in_panel" prop:item_template="Good_Landlord.Items.TaxRow"></anvil-component></section>
+          <section><h2>Claimable costs</h2><anvil-component type="RepeatingPanel" name="out_panel" prop:item_template="Good_Landlord.Items.TaxRow"></anvil-component></section>
+          <section anvil:name="basis_part"><h2>Purchase and improvements</h2><p class="small muted">For depreciation. Not in the totals above.</p><anvil-component type="RepeatingPanel" name="basis_panel" prop:item_template="Good_Landlord.Items.TaxRow"></anvil-component></section>
+          <section anvil:name="todo_part"><h2>Still open in these books</h2><ul class="bk-todo" anvil:dom-node="todo"></ul></section>
+        </div>
+        <section><h2>Every line</h2><p class="small muted" anvil:dom-node="rec"></p>
+          <anvil-component type="RepeatingPanel" name="months_panel" prop:item_template="Good_Landlord.Items.MonthGroup"></anvil-component><p class="muted" anvil:name="no_rows">Nothing recorded for this choice.</p></section>
+        <p class="ui-hint">What the owner recorded, added up. Interest is worked out from the loan's terms: check it against the lender's statement. Not tax advice.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

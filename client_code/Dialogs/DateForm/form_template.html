@@ -1,0 +1,13 @@
+<div class="ui gl-dlg">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-title"]'></anvil-component>
+  <div class="gl-form-grid">
+    <label class="ui-field"><span>Kind</span><anvil-component type="DropDown" name="kind_box"></anvil-component></label>
+    <label class="ui-field"><span>Property</span><anvil-component type="DropDown" name="prop_box"></anvil-component></label>
+    <label class="ui-field full"><span>What</span><anvil-component type="TextBox" name="what_box"></anvil-component></label>
+    <label class="ui-field"><span>Date</span><anvil-component type="TextBox" name="day_box"></anvil-component></label>
+    <label class="ui-field"><span>Comes back</span><anvil-component type="DropDown" name="every_box"></anvil-component></label>
+    <label class="ui-field full"><span>Note <em>(optional)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Policy number, who to call"></anvil-component></label>
+  </div>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="remove_button" prop:text="Remove" prop:role='["btn", "btn-danger", "ic-trash"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn", "ic-check"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div>

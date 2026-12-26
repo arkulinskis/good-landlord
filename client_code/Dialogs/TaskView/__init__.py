@@ -11,7 +11,7 @@ MOVES = ["acknowledged", "scheduled", "in_progress", "done", "declined", "reques
 class TaskView(TaskViewTemplate):
     """A repair request: every date (asked, seen, scheduled, started, done, confirmed). The landlord moves it along
     (set_task_status; a note, a date for Schedule, a cost for Done); the tenant confirms a done job (tenant_confirm).
-    Closes with True when something changed."""
+    The owner also gets the job behind it (Components/JobPanel): who comes, quotes, bills. Closes with True when something changed."""
 
     def __init__(self, task=None, landlord=False, tenant=False, token=None, name=None, photos_on=None, **properties):
         super().__init__(**properties)
@@ -20,6 +20,9 @@ class TaskView(TaskViewTemplate):
         self._landlord = bool(landlord)
         can_photo = bool(k.get("can_photo")) and (landlord or tenant) and photos_on is not False
         self._photos(k.get("photos") or [], can_photo)
+        self.job.visible = False
+        if landlord and k.get("id"):
+            self.job.load(k)
         d = self.dom_nodes
         d["chip"].className = "gl-status gl-st-" + k["status"]
         d["chip"].textContent = gl.STATUS_LABEL.get(k["status"], k["status"])
@@ -73,7 +76,7 @@ class TaskView(TaskViewTemplate):
             state.set_control_attr(b, "aria-pressed", "true" if m == to else "false")
         self.extra.visible = True
         self.when_field.visible = to == "scheduled"
-        self.cost_field.visible = to == "done"
+        self.cost_field.visible = to == "done" and not self.job.bills
         self.dom_nodes["note_req"].textContent = "(required: why?)" if to == "declined" else "(optional)"
         self.go_move.text = "Move to " + gl.STATUS_LABEL.get(to, to)
 
@@ -88,7 +91,7 @@ class TaskView(TaskViewTemplate):
         if not to:
             return
         r = state.call("set_task_status", self._k["id"], to, self.when_box.text if to == "scheduled" else None,
-                       self.note_box.text, self.cost_box.text if to == "done" else None)
+                       self.note_box.text, self.cost_box.text if to == "done" and not self.job.bills else None)
         if r:
             state.toast("Moved to " + gl.STATUS_LABEL.get(to, to), "ok")
             self.raise_event("x-close-alert", value=True)
@@ -110,7 +113,7 @@ class TaskView(TaskViewTemplate):
     @handle("close_button", "click")
     def close_button_click(self, **event_args):
         self.picker.clear()
-        self.raise_event("x-close-alert", value=None)
+        self.raise_event("x-close-alert", value=True if self.job.changed else None)
 
     # ---------------------------------------------------------------- photos
     def _photos(self, photos, can_add):

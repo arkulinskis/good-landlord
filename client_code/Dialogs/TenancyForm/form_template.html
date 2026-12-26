@@ -10,7 +10,8 @@
     <label class="ui-field"><span>Due on day</span><anvil-component type="TextBox" name="due_box"></anvil-component><span class="ui-hint">1 to 28</span></label>
     <label class="ui-field"><span>Lease starts</span><anvil-component type="TextBox" name="start_box"></anvil-component></label>
     <label class="ui-field"><span>Lease ends <em>(optional)</em></span><anvil-component type="TextBox" name="end_box"></anvil-component></label>
-    <label class="ui-field full"><span>Deposit held <em>(optional)</em></span><anvil-component type="TextBox" name="deposit_box"></anvil-component></label>
+    <label class="ui-field full" anvil:name="deposit_field"><span>Deposit held <em>(optional)</em></span><anvil-component type="TextBox" name="deposit_box"></anvil-component></label>
+    <p class="ui-hint full" anvil:name="deposit_law">In Québec a landlord can ask for the first month's rent, and no other deposit. <a href="https://www.tal.gouv.qc.ca/fr/etre-locataire/paiement-du-loyer" target="_blank" rel="noopener">The Tribunal's page on paying rent</a></p>
   </div>
   <anvil-component type="Label" name="error_label" prop:role='["msg-error", "full"]' prop:visible="false"></anvil-component>
   <div class="ui-row end dlg-acts"><anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Open the record" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component></div>

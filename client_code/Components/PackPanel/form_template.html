@@ -17,5 +17,11 @@ toolbox_item:
     <p class="muted" anvil:dom-node="inside"></p>
     <anvil-component type="Button" name="zip_button" prop:text="Download the pack" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
     <p class="ui-hint" anvil:name="price_note"><i class="ic ic-lock"></i> Part of lifetime access. The checklist, the CSV and printing stay free.</p>
+    <div class="bk-make" anvil:name="link_part">
+      <h3>Or a link to look, not touch</h3>
+      <p class="muted small">The year's numbers and receipts on one page. No messages, and tenants' names are shortened. You end it whenever you like; it closes by itself after a year. <a href="#books/demo-books" target="_blank" rel="noopener">See an example</a></p>
+      <div class="ui-row"><anvil-component type="TextBox" name="who_box" prop:placeholder="Accountant's name (optional)"></anvil-component><anvil-component type="Button" name="link_button" prop:text="Make a link" prop:role='["btn", "ic-link"]'></anvil-component></div>
+      <anvil-component type="RepeatingPanel" name="links_panel" prop:item_template="Good_Landlord.Items.BookLink"></anvil-component>
+    </div>
   </div>
 </div>

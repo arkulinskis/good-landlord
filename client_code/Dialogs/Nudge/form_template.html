@@ -1,0 +1,28 @@
+<div class="ui gl-dlg nu">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-title"]'></anvil-component>
+  <p class="nu-sum num" anvil:dom-node="sum"></p>
+  <p class="ui-note" anvil:name="wait_note"><span anvil:dom-node="wait"></span></p>
+  <div class="nu-grid">
+    <section>
+      <div class="ui-row between"><h3>A kind reminder</h3><div class="ui-seg" role="group" aria-label="Language of the reminder"><button type="button" anvil:name="en_button" anvil:on-dom:click="self.en_click">English</button><button type="button" anvil:name="fr_button" anvil:on-dom:click="self.fr_click">French</button></div></div>
+      <anvil-component type="TextArea" name="text_box" prop:height="250"></anvil-component>
+      <div class="ui-row">
+        <anvil-component type="Button" name="share_button" prop:text="Share" prop:role='["btn", "btn-primary", "ic-send"]'></anvil-component>
+        <anvil-component type="Button" name="copy_button" prop:text="Copy" prop:role='["btn", "ic-copy"]'></anvil-component>
+        <anvil-component type="Button" name="post_button" prop:text="Post on their page" prop:role='["btn", "ic-chat"]'></anvil-component>
+      </div>
+      <p class="ui-hint">You send it, in your own words if you like. The app never writes to your tenant by itself.</p>
+    </section>
+    <section>
+      <h3>Or did you agree on a day?</h3>
+      <div class="gl-form-grid">
+        <label class="ui-field"><span>It will come on</span><anvil-component type="TextBox" name="day_box"></anvil-component></label>
+        <label class="ui-field"><span>Amount <em>(optional)</em></span><anvil-component type="TextBox" name="amount_box"></anvil-component></label>
+        <label class="ui-field full"><span>Note <em>(only you see it)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Paid on the 5th, after payday"></anvil-component></label>
+      </div>
+      <div class="ui-row"><anvil-component type="Button" name="day_button" prop:text="Keep this day" prop:role='["btn", "ic-calendar"]'></anvil-component><anvil-component type="Button" name="clear_button" prop:text="Remove it" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+      <div anvil:name="log_part"><h3>Already sent</h3><ul class="nu-log small" anvil:dom-node="log"></ul></div>
+    </section>
+  </div>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+</div>

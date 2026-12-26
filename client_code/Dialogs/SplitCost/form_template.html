@@ -1,0 +1,14 @@
+<div class="ui gl-dlg">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-title"]'></anvil-component>
+  <p class="muted" anvil:dom-node="what"></p>
+  <p class="ui-note" anvil:name="old_note">The bill changed since it was split. Check the shares and save again.</p>
+  <label class="ui-field"><span>Shared</span><anvil-component type="DropDown" name="mode_box"></anvil-component></label>
+  <p class="ui-hint" anvil:name="rule_note">The rule you keep for this building.</p>
+  <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Good_Landlord.Items.ShareRow"></anvil-component>
+  <div class="ui-row between sp-sum"><anvil-component type="Button" name="add_button" prop:text="Add a share" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component><div><b class="num" anvil:dom-node="total"></b> <span class="small muted" anvil:dom-node="left"></span></div></div>
+  <anvil-component type="CheckBox" name="keep_box" prop:text="Keep this rule for the building" prop:checked="true"></anvil-component>
+  <p class="ui-hint">This is only the arithmetic. Whether a cost may be charged to a tenant is a legal question: it depends on the lease and on the rules where the home is. Check both before you ask anyone to pay.</p>
+  <anvil-component type="Label" name="error_label" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="drop_button" prop:text="Remove the split" prop:role='["btn", "btn-ghost", "ic-trash"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="copy_button" prop:text="Copy" prop:role='["btn", "ic-copy"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Save the split" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component></div>
+</div>

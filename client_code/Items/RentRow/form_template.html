@@ -1,9 +1,10 @@
 <div class="mn-rent-w"><div class="mn-rent">
   <div><b anvil:dom-node="name"></b><div class="small muted" anvil:dom-node="where"></div></div>
-  <div class="st"><span class="ui-badge" anvil:dom-node="badge"></span></div>
+  <div class="st"><span class="ui-badge" anvil:dom-node="badge"></span> <span class="small muted" anvil:dom-node="note"></span></div>
   <div class="ui-row">
     <anvil-component type="TextBox" name="amount_box" prop:role='["mn-amt"]'></anvil-component>
     <anvil-component type="Button" name="paid_button" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
+    <anvil-component type="Button" name="nudge_button" prop:role='["btn", "btn-sm"]'></anvil-component>
     <anvil-component type="Button" name="entry_button" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
   </div>
 </div></div>

@@ -4,6 +4,7 @@ from anvil.js import window
 from ._anvil_designer import MoneyTemplate
 from ... import gl, router, state
 from ...Dialogs.EntryForm import EntryForm
+from ...Dialogs.Nudge import Nudge
 
 TABS = ["ledger", "import", "regular", "rent", "tax"]
 
@@ -25,6 +26,7 @@ class Money(MoneyTemplate):
         self.months_panel.add_event_handler("x-entry", self._entry)
         self.rent_panel.add_event_handler("x-entry", self._entry)
         self.rent_panel.add_event_handler("x-paid", self._paid)
+        self.rent_panel.add_event_handler("x-nudge", self._nudge)
         self.import_part.add_event_handler("x-saved", self._saved)
         self.regular_part.add_event_handler("x-saved", self._saved)
         state.set_control_attr(self.find_box, "aria-label", "Find an entry")
@@ -174,7 +176,7 @@ class Money(MoneyTemplate):
                 continue  # not living here that month
             expected += s["due"]
             got += min(s["got"], s["due"]) if s["due"] else s["got"]
-            rows.append({"t": t, "paid": paid, "s": s})
+            rows.append({"t": t, "paid": paid, "s": s, "ym": rm})
         self.month_label.text = gl.month_name(rm)
         state.heading(self.month_label, 2)
         self.this_month.visible = rm != gl.today()[:7]
@@ -222,6 +224,11 @@ class Money(MoneyTemplate):
             self._rent()
         elif button is not None:
             button.enabled = True
+
+    def _nudge(self, tenancy, s, **event_args):
+        if alert(Nudge(tenancy=tenancy, month=self.rent_month, s=s), buttons=[], role="app-dialog", large=True, dismissible=True):
+            gl.load()
+            self._rent()
 
     # ---- tax summary
     def _tax(self):

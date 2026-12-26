@@ -3,7 +3,7 @@ import anvil.server
 from anvil import *
 
 from ._anvil_designer import LandingTemplate
-from ... import gl, lifetime, state
+from ... import gl, lifetime, state, tal
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
 YT_VIDEO = "oFqopyoVjFI"
@@ -40,6 +40,10 @@ class Landing(LandingTemplate):
         self.building.add_event_handler("x-unit-paid", self._rent_in)
         self.building.show(self._units, "December rent", example=True)
         self.price_part.visible = False
+        state.set_control_attr(self.rise_box, "inputmode", "decimal")
+        self.rise_box.set_event_handler("change", self._rise)
+        self.rise_box.set_event_handler("pressed_enter", self._rise)
+        self._rise()
         self.guest_cta.visible = not me
         self.member_cta.visible = bool(me)
         band = self.dom_nodes["band_cta"]
@@ -60,6 +64,15 @@ class Landing(LandingTemplate):
             self.dom_nodes["proof_free"].textContent = "One unit free"
             self.dom_nodes["faq_free"].textContent = ("One rental unit is free, with everything in it and no ads. If you own more, it is " + price +
                                                       " once for every unit and the accountant pack. No subscription.")
+
+    def _rise(self, **event_args):
+        """The first line of the calculation for the rent typed here; the page behind the button does the rest."""
+        rent, last, d = max(0, gl.num(self.rise_box.text)), tal.latest(), self.dom_nodes
+        r = tal.calc({"rent": rent, "base": last["base"]})
+        d["rise_now"].textContent, d["rise_new"].textContent = gl.money(rent), gl.money(r["new"])
+        d["rise_say"].textContent = "The base percentage alone: %g%%, for leases that start from %s to %s. Taxes, insurance and major work come on top." % (
+            last["base"], tal.date_en(tal.day(last["from"])), tal.date_en(tal.day(last["to"])))
+        d["rise_go"].setAttribute("href", "#increase/rent=%d" % round(rent) if rent else "#increase")
 
     def _rent_in(self, unit, button=None, **event_args):
         for b in self._units:

@@ -20,9 +20,11 @@ PAGES = {
     "money": ("user", "Money"),
     "deal": ("user", "Deal check"),
     "calculator": (None, "Rental property calculator"),  # free, public (#calculator/price=..&rent=.. is shareable)
+    "increase": (None, "Rent increase in Québec"),  # free, public; #increase/<tenancyId> is the owner's own
     "tenants": ("user", "Tenants"),
     "tenancy": ("user", "Tenancy record"),
     "t": (None, "Your home"),          # the tenant's private page (#t/<token>), no account
+    "books": (None, "The rental year"),  # the accountant's read-only page (#books/<token>), no account
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -54,6 +56,12 @@ def _form(name):
     if name == "calculator":
         from .Pages.Calculator import Calculator
         return Calculator
+    if name == "increase":
+        from .Pages.Increase import Increase
+        return Increase
+    if name == "books":
+        from .Pages.Books import Books
+        return Books
     if name == "tenants":
         from .Pages.Tenants import Tenants
         return Tenants

@@ -13,7 +13,7 @@ class Deal(DealTemplate):
     """#deal, #deal/<propertyId>[/mortgage], #deal/calculator: "Am I getting a good deal?" Sell today (price and
     selling-cost sliders, profit, the verdict, where the profit comes from), keep it (appreciation, years, rent and cost
     growth -> value vs debt chart, sensitivity tiles, milestones), the mortgage (payments, interest vs principal by year,
-    rate-at-renewal slider), ratios. Plus the free mortgage + cash flow calculator. The maths is gl.js's (GL.dealVM ...)."""
+    rate-at-renewal slider), keep / sell / refinance side by side (Components/WhatIf), ratios. Plus the free mortgage + cash flow calculator. The maths is gl.js's (GL.dealVM ...)."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -69,6 +69,7 @@ class Deal(DealTemplate):
         self.s_cost.setup(0, 6, 0.5, 2.5)
         self._mortgage()
         self._update()
+        self.whatif_part.load(self.pid)
 
     # ---- property: the numbers for the slider values
     def _update(self):

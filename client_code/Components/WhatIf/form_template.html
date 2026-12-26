@@ -1,0 +1,43 @@
+---
+custom_component: true
+help_text: |-
+  Keep, sell or refinance one rental, compared over the same years with every assumption on the page.
+toolbox_item:
+  group: Good Landlord
+  title: Keep, sell or refinance
+---
+<section class="wi">
+  <h2>Keep it, sell it or refinance?</h2>
+  <p class="muted">The same years down three roads. What each would leave you with, before income tax.</p>
+  <div class="wi-grid">
+    <div>
+      <anvil-component type="Good_Landlord.Components.Slider" name="s_years" prop:label="Look ahead"></anvil-component>
+      <div class="wi-roads" anvil:dom-node="roads"></div>
+      <p class="wi-say" anvil:dom-node="say"></p>
+      <div class="wi-chart" role="img" anvil:dom-node="chart"></div>
+    </div>
+    <div class="wi-in">
+      <h3>What this assumes</h3>
+      <p class="ui-hint">Value, rent, costs and loan come from your own books. Change any of these.</p>
+      <div class="gl-form-grid">
+        <label class="ui-field"><span>Value today</span><anvil-component type="TextBox" name="value_box"></anvil-component></label>
+        <label class="ui-field"><span>Selling costs, %</span><anvil-component type="TextBox" name="sell_pct_box"></anvil-component></label>
+        <label class="ui-field"><span>Value grows, % a year</span><anvil-component type="TextBox" name="growth_box"></anvil-component></label>
+        <label class="ui-field"><span>Rent rises, % a year</span><anvil-component type="TextBox" name="rent_growth_box"></anvil-component></label>
+        <label class="ui-field"><span>Costs rise, % a year</span><anvil-component type="TextBox" name="cost_growth_box"></anvil-component></label>
+        <label class="ui-field"><span>Money put aside earns, %</span><anvil-component type="TextBox" name="invest_box"></anvil-component></label>
+        <label class="ui-field"><span>Penalty to break the loan today</span><anvil-component type="TextBox" name="penalty_box"></anvil-component><span class="ui-hint">Ask your lender. It counts for selling and refinancing.</span></label>
+      </div>
+      <h3>The new loan</h3>
+      <div class="gl-form-grid">
+        <label class="ui-field"><span>Loan, % of the value</span><anvil-component type="TextBox" name="loan_pct_box"></anvil-component></label>
+        <label class="ui-field"><span>Rate, %</span><anvil-component type="TextBox" name="new_rate_box"></anvil-component></label>
+        <label class="ui-field"><span>Paid back over, years</span><anvil-component type="TextBox" name="new_years_box"></anvil-component></label>
+        <label class="ui-field"><span>Legal, appraisal and fees</span><anvil-component type="TextBox" name="costs_box"></anvil-component></label>
+      </div>
+      <p class="small muted" anvil:dom-node="from_books"></p>
+      <div class="ui-row"><anvil-component type="Button" name="keep_button" prop:text="Keep these numbers" prop:role='["btn", "btn-sm", "ic-check"]'></anvil-component></div>
+    </div>
+  </div>
+  <p class="ui-hint">Not counted: income tax, tax on the gain when you sell, taxes and grants that change, months without a tenant, big works. A refinance can change which interest is claimable. Take these to an accountant before you decide. A sum to think with, not advice.</p>
+</section>

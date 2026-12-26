@@ -1,0 +1,32 @@
+---
+custom_component: true
+help_text: |-
+  The owner's side of one repair: who comes, quotes, visits, notes and the bills. The tenant never sees it.
+toolbox_item:
+  group: Good Landlord
+  title: Repair job
+---
+<div class="jb">
+  <div class="ui-row between"><h3>The job <span class="small muted">only you see this</span></h3><anvil-component type="Button" name="copy_button" prop:text="Copy it for a tradesperson" prop:role='["btn", "btn-sm", "btn-ghost", "ic-copy"]'></anvil-component></div>
+  <anvil-component type="RepeatingPanel" name="lines_panel" prop:item_template="Good_Landlord.Items.JobLine"></anvil-component>
+  <div class="ui-row jb-add" role="group" aria-label="Add to the job">
+    <anvil-component type="Button" name="b_plumber" prop:text="Who's coming" prop:role='["btn", "btn-sm", "ic-user"]'></anvil-component>
+    <anvil-component type="Button" name="b_quote" prop:text="Quote" prop:role='["btn", "btn-sm", "ic-coins"]'></anvil-component>
+    <anvil-component type="Button" name="b_visit" prop:text="Visit" prop:role='["btn", "btn-sm", "ic-calendar"]'></anvil-component>
+    <anvil-component type="Button" name="b_note" prop:text="Note" prop:role='["btn", "btn-sm", "ic-edit"]'></anvil-component>
+    <anvil-component type="Button" name="b_bill" prop:text="Bill" prop:role='["btn", "btn-sm", "btn-primary", "ic-receipt"]'></anvil-component>
+  </div>
+  <div class="gl-form-grid jb-form" anvil:name="form_part">
+    <label class="ui-field full" anvil:name="people_field"><span>Someone you used before</span><anvil-component type="DropDown" name="people_box"></anvil-component></label>
+    <label class="ui-field" anvil:name="name_field"><span>Name</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+    <label class="ui-field" anvil:name="phone_field"><span>Phone</span><anvil-component type="TextBox" name="phone_box"></anvil-component></label>
+    <label class="ui-field" anvil:name="amount_field"><span>Amount</span><anvil-component type="TextBox" name="amount_box"></anvil-component></label>
+    <label class="ui-field" anvil:name="date_field"><span>Date</span><anvil-component type="TextBox" name="date_box"></anvil-component></label>
+    <label class="ui-field" anvil:name="cat_field"><span>What kind of cost</span><anvil-component type="DropDown" name="cat_box"></anvil-component></label>
+    <label class="ui-field full" anvil:name="note_field"><span>Note</span><anvil-component type="TextArea" name="note_box"></anvil-component></label>
+    <div class="full" anvil:name="file_field"><anvil-component type="Good_Landlord.Components.Receipts" name="receipts"></anvil-component></div>
+    <anvil-component type="Label" name="error_label" prop:role='["msg-error", "full"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end full"><anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Add" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
+  </div>
+  <p class="ui-hint" anvil:dom-node="sum"></p>
+</div>

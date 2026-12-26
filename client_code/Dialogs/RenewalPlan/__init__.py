@@ -2,7 +2,7 @@ import anvil.server
 from anvil import *
 
 from ._anvil_designer import RenewalPlanTemplate
-from ... import gl, state
+from ... import gl, router, state
 
 
 class RenewalPlan(RenewalPlanTemplate):
@@ -95,6 +95,9 @@ class RenewalPlan(RenewalPlanTemplate):
             return
         self.raise_event("x-close-alert", value=r)
 
+    def quebec_click(self, event):
+        self.raise_event("x-close-alert", value="quebec")
+
     @handle("cancel_button", "click")
     def cancel_button_click(self, **event_args):
         self.raise_event("x-close-alert", value=None)
@@ -104,11 +107,17 @@ def _no_send(rent, start, until, note):
     return {"ok": False, "error": "Nothing to send to."}
 
 
-def plan(tenancy, pct=3):
-    """The dialog, and the real send. True when an offer went into the record."""
+def plan(tenancy, pct=3, region=None):
+    """The dialog, and the real send. True when an offer went into the record. In Québec a rent change needs the Civil Code's notice: that is Pages/Increase."""
+    if (region or gl.region()) == "qc":
+        router.go("increase", tenancy["id"])
+        return False
     def send(rent, start, until, note):
         return anvil.server.call("send_renewal", tenancy["id"], rent, start, until, note)
-    if not alert(RenewalPlan(tenancy=tenancy, send=send, pct=pct), buttons=[], role="app-dialog", large=True, dismissible=True):
+    got = alert(RenewalPlan(tenancy=tenancy, send=send, pct=pct), buttons=[], role="app-dialog", large=True, dismissible=True)
+    if got == "quebec":
+        router.go("increase", tenancy["id"])
+    if not got or got == "quebec":
         return False
     state.toast("Offer sealed in the record. Share the link so your tenant sees it.", "ok")
     return True
