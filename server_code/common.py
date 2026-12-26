@@ -7,10 +7,13 @@ Rules every callable follows:
   - expected problems return C.fail("Message the user can read"); the page shows it
 """
 import datetime as dt
+import functools
 import re
+import threading
 
 import anvil.server
 import anvil.users
+import anvil.tables as tables
 from anvil.tables import TransactionConflict, app_tables
 
 
@@ -172,3 +175,24 @@ def date(value, default=None):
 
 def choice(value, options, default):
     return value if value in options else default
+
+
+# ---------------------------------------------------------------- one step
+_step = threading.local()
+
+
+def in_one_step(fn):
+    """Like tables.in_transaction, but it may be used inside another one: Anvil refuses a second open transaction, so an inner step
+    simply belongs to the outer one (a conflict then repeats the whole outer step)."""
+    alone = tables.in_transaction(fn)
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        if getattr(_step, "open", False):
+            return fn(*args, **kw)
+        _step.open = True
+        try:
+            return alone(*args, **kw)
+        finally:
+            _step.open = False
+    return run

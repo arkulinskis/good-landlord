@@ -1,4 +1,4 @@
-/* gl-ocr.js: read the letters on a photo, on the person's own device (Dialogs/ReadReceipt). The photo goes nowhere.
+/* gl-ocr.js: read the letters on a photo, on the person's own device (Components/ReceiptReader). The photo goes nowhere.
      GLOcr.read(blob, onStep)   photo -> {text, sure, angle}; onStep('load' | 'read' | 'turn', 0..1)
      GLOcr.stop()               drop the reader (it takes memory)
    Tesseract.js, Apache 2.0, from this app's own files (ocr-*, about 8 MB, loaded on the first photo only). The preparation

@@ -101,6 +101,9 @@
     await open('#calculator', /Rules of thumb/);
     await open('#calculator/price=420000&down=25&rent=2500&costs=600', /Cap rate/);
     await open('#t/no-such-link', /doesn't open a home/);
+    await open('#increase', /Rent increase in Qu/);
+    await open('#books/demo-books', /Rental year/);
+    await open('#books/no-such-link', /doesn't work any more/);
     await open('#auth', /Sign in/);
     await open('#auth/signup', /Create account/);
 
@@ -121,6 +124,9 @@
     await open('#money/ledger', /Money in/);
     await open('#money/rent', /collected/);
     await open('#money/tax', /Claimable expenses/);
+    await open('#money/import', /Try an example/);
+    await open('#tenants/leases', /Add a date/);
+    await open('#increase', /The notice/);
     await open('#deal', /If you sold today/);
     await open('#deal/' + encodeURIComponent(propId) + '/mortgage', /Quick ratios/);
     await open('#deal/calculator', /calculator/);

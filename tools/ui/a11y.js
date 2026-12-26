@@ -9,8 +9,8 @@
    Resolves to {ok, log}. Keep log lines ASCII (the Windows console). */
 (async function () {
   /*AXE*/
-  const PUBLIC = ['#landing', '#auth', '#auth/signup'];  // add the app's public pages
-  const MEMBER = ['#home', '#profile'];                  // add every member page
+  const PUBLIC = ['#landing', '#auth', '#auth/signup', '#increase', '#books/demo-books'];  // add the app's public pages
+  const MEMBER = ['#home', '#profile', '#increase', '#tenants/leases', '#tenants/requests', '#money/rent', '#money/ledger', '#money/import', '#money/tax', '#deal'];                  // add every member page
   const log = [], bad = [];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function until(fn, what, ms) {
@@ -101,6 +101,8 @@
     const box = $('.au-card input[type=checkbox]'); if (box && !box.checked) box.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'signed in', 30000);
+    const more = $$('button').find((b) => /Explore with a sample/.test(b.textContent));
+    if (more) { more.click(); await until(() => $$('.bd-u-head a[href]').length >= 2 && window.UI_READY, 'the sample', 60000); await sleep(1500); MEMBER.push('#tenancy/' + encodeURIComponent(window.GL.data.tenancies[0].id)); }
     for (const h of MEMBER) await scan(h);
     log.push(bad.length ? 'PROBLEMS: ' + bad.join(' | ') : 'PASSED');
     return { ok: !bad.length, log: log };

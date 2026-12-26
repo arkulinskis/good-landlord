@@ -221,9 +221,26 @@ class Table(object):
         return [{"name": c, "type": TYPES[self.name][c]} for c in self.cols]
 
 
-class _Tx(object):
+_open = [False]
+
+
+class _Batch(object):
     def __enter__(self): return self
     def __exit__(self, *a): return False
+
+
+class _Tx(object):
+    """Like the real one: a second transaction inside an open one is an error."""
+    def __enter__(self):
+        if _open[0]:
+            raise TableError("You already have a transaction open here")
+        _open[0] = True
+        return self
+
+    def __exit__(self, *a):
+        _open[0] = False
+        return False
+
     def abort(self): pass
 
 
@@ -234,9 +251,13 @@ def Transaction(relaxed=False):
 def in_transaction(f=None, relaxed=False):
     """@in_transaction and @in_transaction(relaxed=True)."""
     if f is None:
-        return lambda g: g
-    return f
+        return in_transaction
+
+    def run(*args, **kw):
+        with _Tx():
+            return f(*args, **kw)
+    return run
 
 
-batch_update = _Tx()
-batch_delete = _Tx()
+batch_update = _Batch()
+batch_delete = _Batch()

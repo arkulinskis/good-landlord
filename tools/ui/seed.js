@@ -23,7 +23,13 @@
     await until(() => location.hash === '#home' && window.UI_READY, 'home', 60000);
     (await until(() => $$('button').find((b) => /Explore with a sample/.test(b.textContent)), 'the empty home')).click();
     await until(() => $$('.bd-u-head a[href]').length >= 2, 'the sample buildings', 60000);
-    window.SEED = { home: '#home', property: $('.bd-u-head a[href]').getAttribute('href') };
+    const e = encodeURIComponent, ten = GL.data.tenancies.filter((t) => t.status === 'active');
+    window.SEED = { home: '#home', property: $('.bd-u-head a[href]').getAttribute('href'), tenancy: '#tenancy/' + e(ten[0].id), increase: '#increase/' + e(ten[0].id), leases: '#tenants/leases',
+      ledger: '#money/ledger', rent: '#money/rent', import: '#money/import', tax: '#money/tax', deal: '#deal/' + e(ten[0].property_id) };
+    // the sample is in "Canada": switch this account to Quebec the way an owner would
+    window.UI_READY = false; location.hash = window.SEED.increase;
+    (await until(() => window.UI_READY && $$('button').find((b) => /My rentals are in Qu/.test(b.textContent)), 'the Quebec switch')).click();
+    await sleep(2500); await until(() => window.UI_READY, 'the page again');
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

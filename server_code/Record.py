@@ -34,7 +34,7 @@ def entries(tenancy):
     return list(app_tables.messages.search(tables.order_by("seq"), tenancy=tenancy))
 
 
-@tables.in_transaction
+@C.in_one_step
 def append(tenancy, kind, author_kind, author_name, body, task=None, event=None, is_demo=False, when=None, photos=None):
     """Add one sealed entry. kind: message | event. author_kind: landlord | tenant | system.
     photos: pending photo rows checked by Photos.claim; they're sealed into this entry and marked attached."""

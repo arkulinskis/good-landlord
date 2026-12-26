@@ -178,6 +178,16 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - Paid: `Portfolio.room_for_one_more` (second unit, was_free) and `Books.pack_files`. CSV, print, import and receipts stay free.
 - Screenshots of member pages: `tools/ui/seed.js` signs up and loads the sample.
 
+## Round 2: Québec, reminders, jobs, accountant (New Dawn, 2026-12-26)
+- **Every January:** add the Tribunal's new percentage as a line in `RATES` in `client_code/tal.py`, and set `CHECKED`. Until then the page says it isn't out.
+- `tal.py` (law, dates, notice), `nudge.py`, `splitter.py`, `whatif.py`, `receipt_read.py`, `statement.py` are pure Python with tests in
+  `tools/testing/test_client.py`. Two examples there match the Tribunal's own tool to the dollar.
+- `server_code/Planner.py`: table `workings` (one row per kind + ref: increase, nudge, job, split, rule, whatif, payer) and `key_dates`. Change a working only
+  through `Planner.change`, which reads and saves in one step. `server_code/Accountant.py`: `accountant_links`; what a link shows is cut down on the server.
+- One step = `@C.in_one_step`, never `@tables.in_transaction`: Anvil refuses a transaction inside another ("You already have a transaction open here").
+- Québec has no security deposits: the deposit field and wording hide when `gl.region() == "qc"`.
+- Browser tests: `tools/ui/round2.js` (all ten ideas; load new-dawn/kit/ui_helpers.js first), `tools/ui/receipts.js` + `tools/testing/receipt_rate.py` (reading rates).
+
 ## Gotchas
 
 - The local App Server (1.18) lags hosted Anvil: no `HtmlComponent.attrs` (use state.set_attr), `Notification(role=)`

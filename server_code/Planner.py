@@ -67,7 +67,7 @@ def data_of(me, kind, ref):
     return (r["data"] or {}) if r is not None else {}
 
 
-@tables.in_transaction
+@C.in_one_step
 def change(me, kind, ref, fn, prop=None, tenancy=None, task=None, is_demo=False):
     """Read, change and save in one step, so two open tabs (or a double click) can't lose each other's change.
     fn(data) returns the new data; None deletes the row."""

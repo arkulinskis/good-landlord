@@ -73,7 +73,7 @@ class JobPanel(JobPanelTemplate):
         self.people_field.visible = kind == "plumber" and bool(self._people)
         self.people_box.items = [("Choose", "")] + [("%s (%s)" % (p["name"], state.plural(p["times"], "job")), p["name"]) for p in self._people]
         self.people_box.selected_value = ""
-        self.name_box.text = last.get("name", "") if kind in ("visit", "bill") else ""
+        self.name_box.text = last.get("name", "") if kind in ("quote", "visit", "bill") else ""
         self.phone_box.text = self.amount_box.text = self.note_box.text = ""
         self.date_box.text = gl.today()
         self.cat_box.selected_value = "repairs"

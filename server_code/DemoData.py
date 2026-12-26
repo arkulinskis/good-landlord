@@ -48,7 +48,7 @@ def _once(expected, fn):
         pass  # the other visitor's demo is there
 
 
-@tables.in_transaction
+@C.in_one_step
 def _in_one_step(expected, fn):
     if state() == expected and (expected == "never" or C.get_setting("demo_round", 1) < 2):
         fn()

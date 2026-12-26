@@ -73,7 +73,7 @@
   GL.money = function (v, o) {
     o = o || {};
     v = +v || 0;
-    var opts = { style: 'currency', currency: GL.cur, maximumFractionDigits: o.cents ? 2 : 0, minimumFractionDigits: o.cents ? 2 : 0 };
+    var opts = { style: 'currency', currency: GL.cur, currencyDisplay: 'narrowSymbol', maximumFractionDigits: o.cents ? 2 : 0, minimumFractionDigits: o.cents ? 2 : 0 };
     if (o.short && Math.abs(v) >= 10000) { opts.notation = 'compact'; opts.maximumFractionDigits = Math.abs(v) >= 1e6 ? 2 : 0; opts.minimumFractionDigits = 0; }
     var s;
     try { s = new Intl.NumberFormat(undefined, opts).format(Math.abs(v)); } catch (e) { s = '$' + Math.round(Math.abs(v)).toLocaleString(); }

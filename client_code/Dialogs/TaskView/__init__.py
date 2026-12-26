@@ -72,7 +72,7 @@ class TaskView(TaskViewTemplate):
         self._to = to
         for m in MOVES:
             b = getattr(self, "m_" + m)
-            b.classes["picked"] = m == to
+            b.role = [r for r in b.role if r != "picked"] + (["picked"] if m == to else [])
             state.set_control_attr(b, "aria-pressed", "true" if m == to else "false")
         self.extra.visible = True
         self.when_field.visible = to == "scheduled"
