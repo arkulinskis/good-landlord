@@ -84,10 +84,10 @@
   });
   await step('condition report: the tenant answers and signs', async () => {
     await page('#t/' + T.token); await U.click('Check it', { ms: 15000 }); await U.wait(top, 'the report'); await U.click('I agree'); await sleep(500); need(top(), 'no answer without a signature');
-    await put(inTop('input').filter((x) => x.type === 'text').pop(), 'Jonah Patel'); await U.click('I agree'); await U.wait(() => !top(), 'answered', 20000); await sleep(1500); need(/Signed: Jonah Patel/.test(body()), 'the signature is in the record'); need(!U.find('Check it'), 'nothing left to answer');
+    await put(inTop('input').filter((x) => x.type === 'text').pop(), 'Jonah Patel'); await U.click('I agree'); await U.wait(() => !top(), 'answered', 20000); await U.wait(() => /Signed: Jonah Patel/.test(body()), 'the signature in the record: ' + body().slice(-900), 20000); need(!U.find('Check it'), 'nothing left to answer');
   });
   await step('job: moved along', async () => {
-    await page('#tenants/requests'); $('.gl-task').click(); await U.click('Schedule', { ms: 15000 }); await U.click('Move to Scheduled'); await U.wait(() => !top(), 'moved', 20000);
+    await page('#tenants/requests'); $('.gl-task').click(); await U.wait(() => U.find('Schedule'), 'the job', 20000); await sleep(1500); await U.click('Schedule'); await U.click('Move to Scheduled'); await U.wait(() => !top(), 'moved', 20000);
   });
   await step('what-if: keep, sell, refinance', async () => {
     await page('#deal/' + encodeURIComponent(T.property_id)); await U.wait(() => $$('.wi-road, [class*=wi-]').length > 3, 'the comparison', 20000); const t = body(), i = t.search(/refinanc/i); need(i > 0, 'the word refinance'); const odd = t.match(/.{30}(NaN|undefined|\bNone\b(?! of)).{20}/); need(!odd, 'clean numbers: ' + odd); need(/accountant/i.test(t), 'tax goes to an accountant'); return t.slice(i, i + 160).replace(/\s+/g, ' ');
