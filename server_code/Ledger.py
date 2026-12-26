@@ -132,6 +132,7 @@ def update_entry(entry_id, data):
     return C.ok(entry=entry_dict(r))
 
 
+@C.in_one_step
 def sync_cost(task):
     """A repair's cost is the sum of its bills in the ledger (one job can have several)."""
     if task is not None:

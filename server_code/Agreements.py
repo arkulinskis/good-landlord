@@ -228,6 +228,7 @@ def report_photos(t, author_kind, author_name, seq, room, photo_ids):
     return C.ok(seq=m["seq"])
 
 
+@C.in_one_step
 def answer_report(t, author_kind, author_name, seq, agree, note="", signed=""):
     entries = Record.entries(t)
     rep = next((r for r in summary(entries)["reports"] if r["seq"] == int(C.num(seq, 0, 1e9, 0))), None)

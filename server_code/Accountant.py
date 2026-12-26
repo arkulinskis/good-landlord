@@ -41,6 +41,7 @@ def links(me):
 
 
 @anvil.server.callable(require_user=True)
+@C.in_one_step
 def make_accountant_link(year, who=""):
     me = C.require_user()
     if not _ready():

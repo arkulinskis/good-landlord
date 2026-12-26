@@ -242,6 +242,7 @@ def notice_answer(tenancy_id, answer, on=None):
 
 
 @anvil.server.callable(require_user=True)
+@C.in_one_step
 def apply_notice(tenancy_id):
     """The new rent starts: put it (and the new end date) on the tenancy. Not before its first day, or the rent roll would ask too much."""
     me = C.require_user()
@@ -533,6 +534,7 @@ def save_date(data):
 
 
 @anvil.server.callable(require_user=True)
+@C.in_one_step
 def settle_date(date_id, day, remove=False):
     """Done: the next one is `every` months later, or the date goes away. `day` is what the page showed, so a double click can't skip a year."""
     me = C.require_user()
