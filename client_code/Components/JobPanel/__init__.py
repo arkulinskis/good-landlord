@@ -101,7 +101,13 @@ class JobPanel(JobPanelTemplate):
 
     @handle("cancel_button", "click")
     def cancel_button_click(self, **event_args):
+        self._shut()
+
+    def _shut(self):
+        self.receipts.clear()
         self.form_part.visible = False
+        for k in KINDS:
+            state.set_control_attr(getattr(self, "b_" + k), "aria-pressed", "false")
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
@@ -128,8 +134,7 @@ class JobPanel(JobPanelTemplate):
             self.bills = self.bills + [r["entry"]]
         else:
             self._items = r["items"]
-        self.receipts.clear()
-        self.form_part.visible = False
+        self._shut()
         self._draw()
 
     def _remove(self, id, **event_args):

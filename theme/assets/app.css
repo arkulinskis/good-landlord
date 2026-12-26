@@ -1277,7 +1277,7 @@ anvil-dropzone { display: contents; }
 .lp-rise { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px clamp(28px, 6vw, 90px); align-items: center; } .lp-rise-in { align-items: end; margin: 18px 0 10px; } .lp-rise-in .ui-field { max-width: 190px; } @media (max-width: 760px) { .lp-rise { grid-template-columns: minmax(0, 1fr); } }
 
 /* late rent (Dialogs/Nudge) */
-.nu-sum { font-weight: 700; margin: 2px 0 12px; } .nu-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px 32px; } .nu-grid h3 { margin: 0; } .nu-grid section > * { margin-bottom: 12px; } .nu-log { margin: 6px 0 0; padding-left: 18px; } @media (max-width: 720px) { .nu-grid { grid-template-columns: minmax(0, 1fr); } }
+.nu-sum { font-weight: 700; margin: 2px 0 12px; } .nu-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px 32px; } .nu-grid input[type=date] { min-width: 150px; } .nu-grid h3 { margin: 0; } .nu-grid section > * { margin-bottom: 12px; } .nu-log { margin: 6px 0 0; padding-left: 18px; } @media (max-width: 720px) { .nu-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* dates of every door (LeasesPanel) */
 .rd { margin-top: 34px; } .rd-strip { position: relative; height: 18px; margin: 14px 0 6px; border-radius: 9px; background: linear-gradient(90deg, var(--c-line) 1px, transparent 1px) 0 0 / 16.6667% 100%, var(--c-surface-2); } .rd-dot { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--c-accent); border: 1.5px solid var(--c-surface); }
@@ -1295,7 +1295,7 @@ anvil-dropzone { display: contents; }
 .jb-rm { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--c-muted); cursor: pointer; border-radius: 50%; } .jb-rm[hidden] { visibility: hidden; display: grid; } .jb-rm .ic { width: 14px; height: 14px; } .jb-add { margin: 12px 0; } .jb-form { padding: 14px; border-radius: var(--radius); background: var(--c-surface-2); }
 
 /* split a bill */
-.sp-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 120px 104px 40px; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c-line); } .sp-row > b { text-align: right; } .sp-maths { grid-column: 1 / -1; } .sp-sum { margin: 12px 0; } @media (max-width: 520px) { .sp-row { grid-template-columns: minmax(0, 1fr) 84px 88px 36px; gap: 4px 8px; } }
+.sp-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 120px 104px 40px; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c-line); } .sp-row > b { text-align: right; } .sp-maths { grid-column: 1 / -1; } .sp-sum { margin: 12px 0; } @media (max-width: 520px) { .sp-row { grid-template-columns: minmax(0, 1fr) 66px 76px 34px; gap: 4px 6px; } .sp-row input { padding-left: 10px; padding-right: 8px; } }
 
 /* accountant's link and page */
 .bk-make { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--c-line); } .bk-make h3 { margin: 0; } .bk-make .ui-row > :first-child { flex: 1 1 200px; } .bk-link { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--c-line); }

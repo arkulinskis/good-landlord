@@ -135,13 +135,20 @@ class Increase(IncreaseTemplate):
         y = tal.period(start)
         rows = [e for e in gl.data()["ledger"] if e.get("property_id") == t["property_id"] and e["kind"] == "expense"]
 
+        def bills(cat, year, school=None):
+            return [e["amount"] for e in rows if e["category"] == cat and e["date"][:4] == str(year)
+                    and (school is None or school == any(w in (e.get("memo") or "").lower() for w in ("school", "scolaire")))]
+
         def paid(cat, year, school=None):
-            return _n(sum(e["amount"] for e in rows if e["category"] == cat and e["date"][:4] == str(year)
-                          and (school is None or school == any(w in (e.get("memo") or "").lower() for w in ("school", "scolaire")))))
+            return _n(sum(bills(cat, year, school)))
+
+        def before(cat, year, school=None):
+            """The year before, only when it has as many payments: a half-kept year would look like a huge rise."""
+            return paid(cat, year, school) if len(bills(cat, year, school)) == len(bills(cat, year + 1, school)) else ""
         homes = max(1, len(same))
         v = {"rent": _n(t["rent"]), "homes": str(homes), "homes_rent": _n(sum(x["rent"] or 0 for x in same)),
-             "tax": paid("property_tax", y, False), "tax_was": paid("property_tax", y - 1, False), "school": paid("property_tax", y, True), "school_was": paid("property_tax", y - 1, True),
-             "ins": paid("insurance", y - 1), "ins_was": paid("insurance", y - 2), "tenants": t["tenant_name"],
+             "tax": paid("property_tax", y, False), "tax_was": before("property_tax", y - 1, False), "school": paid("property_tax", y, True), "school_was": before("property_tax", y - 1, True),
+             "ins": paid("insurance", y - 1), "ins_was": before("insurance", y - 2), "tenants": t["tenant_name"],
              "address": (p.get("address") or p.get("name") or "") + (", " + t["unit"] if t.get("unit") else ""), "landlord": (state.me() or {}).get("name") or ""}
         v["works"] = [{"what": e.get("memo") or "Improvement", "cost": _n(e["amount"]), "help": "", "homes": str(homes), "mine": True}
                       for e in rows if e["category"] == "capital" and e["date"][:4] == str(y - 1)][:12]
@@ -295,11 +302,14 @@ class Increase(IncreaseTemplate):
                     "within": "Up %.1f%%, inside the base percentage: nothing to add" % x.get("change", 0),
                     "over": "Up %.1f%%: only the part above %s%% counts, this home's %.1f%% share" % (x.get("change", 0), _n(v["base"]), x.get("share", 0) * 100),
                     "down": "Down %.1f%%: the drop comes off, this home's %.1f%% share" % (abs(x.get("change", 0)), x.get("share", 0) * 100)}[why]
+            jump = x.get("change", 0) > 40
+            if jump:
+                text = "Up %.1f%%. That's a big jump: check that both years have every bill" % x["change"]
             if x["key"] in out["problems"]:
                 text = "Enter both years, or this line stays at zero"
             a0, a1 = (run, run + a) if a >= 0 else (run + a, run)
             rows.append({"label": names[x["key"]], "why": text, "amount": gl.signed(a, cents=True), "left": (a0 - low) / span * 100, "width": (a1 - a0) / span * 100,
-                         "cls": ("none" if not a else "down" if a < 0 else "up") + (" ask" if x["key"] in out["problems"] else "")})
+                         "cls": ("none" if not a else "down" if a < 0 else "up") + (" ask" if x["key"] in out["problems"] or jump else "")})
             run += a
         self.rows_panel.items = rows
         d["exact"].textContent = "%s in all, rounded to the dollar as the Tribunal does" % gl.signed(out["total"], cents=True)
