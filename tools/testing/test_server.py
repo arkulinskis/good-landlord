@@ -507,6 +507,131 @@ ok(call("save_property", {"name": "Second flat", "kind": "condo", "units": 1}))
 for p in call("get_portfolio")["properties"]:
     ok(call("delete_property", p["id"]))
 
+# ---------------------------------------------------------------------------------- round 2: increases, late rent, jobs, splits, dates, accountant
+PL, today = M["Planner"], now.date()
+day = lambda n: (today + dt.timedelta(days=n)).isoformat()  # noqa: E731
+rita, mats = person("rita.secret@example.com"), person("mats@example.com", "Mats")
+as_user(rita)
+rp_ = ok(call("save_property", {"name": "Plex", "address": "12 Example Street", "kind": "triplex", "units": 3}))["property"]
+rt = ok(call("save_tenancy", {"property_id": rp_["id"], "unit": "2", "tenant_name": "Nora Zielinska", "tenant_email": "nora@example.com", "rent": 1200, "due_day": 1,
+                              "start_date": day(-700), "end_date": day(100)}))["tenancy"]
+other = ok(call("save_tenancy", {"property_id": rp_["id"], "unit": "1", "tenant_name": "Theo Blum", "rent": 900, "due_day": 1, "start_date": day(-90)}))["tenancy"]
+# increase: draft, notice in the record, answer, not before its first day
+d = ok(call("save_increase", rt["id"], {"rent": 1200, "base": "3.1", "works": [{"what": "Roof", "cost": "9,000", "homes": 3}]}, 1237, day(101), day(466), "long"))["increase"]
+assert d["inputs"]["base"] == 3.1 and d["inputs"]["works"][0]["cost"] == 9000 and d["new"] == 1237
+bad(call("save_increase", rt["id"], {}, 1, "", None, "long"))
+bad(call("log_notice", rt["id"], day(1), "mail", 1237, day(101)), "received in the future")
+bad(call("log_notice", rt["id"], day(-1), "pigeon", 1237, day(101)))
+bad(call("log_notice", rt["id"], day(-1), "mail", 1237, day(-2)))
+ok(call("log_notice", rt["id"], day(-1), "mail", 1237, day(101), day(466)))
+bad(call("log_notice", rt["id"], day(-1), "mail", 1237, day(101), day(466)), "the same notice twice (a double click)")
+last = ok(call("get_tenancy", rt["id"]))["entries"][-1]
+assert last["event"] == "notice_given" and "registered mail" in last["body"] and "1,237.00" in last["body"]
+assert last["author_name"] == "Your landlord", "no name set: the email address must not become one"
+bad(call("notice_answer", rt["id"], "none"), "a month to answer")
+bad(call("apply_notice", rt["id"]))
+ok(call("notice_answer", rt["id"], "refused"))
+bad(call("apply_notice", rt["id"]), "refused: the rent stays")
+ok(call("notice_answer", rt["id"], "accepted"))
+bad(call("apply_notice", rt["id"]), "not before the first day")
+w = PL._row(rita, "increase", rt["id"])
+w["data"] = dict(w["data"], notice=dict(w["data"]["notice"], start=day(0)))
+ok(call("apply_notice", rt["id"]))
+assert T.tenancies.get_by_id(rt["id"])["rent"] == 1237
+bad(call("apply_notice", rt["id"]), "once")
+# late rent
+ok(call("log_nudge", rt["id"], day(0)[:7], "friendly", "copied"))
+ok(call("save_promise", rt["id"], day(0)[:7], day(4), "600", "Pay day"))
+n = ok(call("log_nudge", rt["id"], day(0)[:7], "part", "shared"))["nudge"][day(0)[:7]]
+assert len(n["log"]) == 2 and n["promise"]["amount"] == 600, "a new line keeps what was there"
+bad(call("save_promise", rt["id"], day(0)[:7], day(400)))
+assert "promise" not in ok(call("save_promise", rt["id"], day(0)[:7]))["nudge"][day(0)[:7]]
+# one job, two bills, one receipt
+job = ok(call("landlord_new_task", rt["id"], "Leak under the sink", "", "plumbing", "normal"))["task"]
+bad(call("job_add", job["id"], {"kind": "plumber"}))
+bad(call("job_add", job["id"], {"kind": "quote", "name": "Ada Pipes", "amount": "abc"}))
+ok(call("job_add", job["id"], {"kind": "plumber", "name": "Ada Pipes", "phone": "555 0100"}))
+its = ok(call("job_add", job["id"], {"kind": "note", "note": "Shut-off valve is behind the washer"}))["items"]
+assert len(its) == 2 and len(ok(call("job_remove", job["id"], its[1]["id"]))["items"]) == 1
+import anvil  # noqa: E402
+pic = anvil.BlobMedia("image/jpeg", b"\xff\xd8receipt", name="Nora Zielinska bill.jpg")
+r1 = anvil.server.call("job_bill", job["id"], "180.50", day(-2), "Ada Pipes", "repairs", pic)
+assert r1["ok"] and len(r1["entry"]["receipts"]) == 1 and r1["cost"] == 180.5
+bad(anvil.server.call("job_bill", job["id"], "20", None, "", "repairs", anvil.BlobMedia("text/html", b"x", name="a.html")))
+ok(call("job_bill", job["id"], "20", None, "Parts"))
+ok(call("set_task_status", job["id"], "done", None, "", "999"))
+assert T.tasks.get_by_id(job["id"])["cost"] == 200.5, "two bills: the typed total doesn't overwrite them"
+g = ok(call("get_job", job["id"]))
+assert len(g["bills"]) == 2 and g["people"][0]["name"] == "Ada Pipes"
+ok(call("delete_entry", g["bills"][0]["id"]))
+assert T.tasks.get_by_id(job["id"])["cost"] in (20, 180.5)
+# a shared bill
+snow = ok(call("add_entry", {"property_id": rp_["id"], "category": "wages", "amount": 100, "date": day(-3), "memo": "Snow, asked by nora@example.com Zielinska 514 555 0199"}))["entry"]
+parts = [{"label": "1", "weight": 1, "amount": 33.34}, {"label": "2", "weight": 1, "amount": 33.33}, {"label": "3", "weight": 1, "amount": 33.33}]
+bad(call("save_split", snow["id"], "equal", parts[:2]), "shares that don't add up")
+ok(call("save_split", snow["id"], "equal", parts))
+pf = call("get_portfolio")["plan"]
+assert pf["split"][snow["id"]]["parts"][0]["amount"] == 33.34 and pf["rule"][rp_["id"]]["mode"] == "equal"
+# dates
+bad(call("save_date", {"property_id": rp_["id"], "title": "Insurance", "day": ""}))
+k1 = ok(call("save_date", {"property_id": rp_["id"], "kind": "insurance", "title": "Insurance", "day": day(-3), "every": 12}))["date"]
+ok(call("settle_date", k1["id"], k1["day"]))
+ok(call("settle_date", k1["id"], k1["day"]))
+moved = [x for x in call("get_portfolio")["plan"]["dates"] if x["id"] == k1["id"]][0]["day"]
+assert day(300) < moved < day(400), "a double click doesn't skip a year"
+ok(call("save_whatif", rp_["id"], {"years": 99, "growth": "3", "evil": 1}))
+assert call("get_portfolio")["plan"]["whatif"][rp_["id"]] == {"years": 30, "growth": 3}
+# the import learns whose rent a payer's line is
+ok(call("import_lines", [{"date": day(-5), "amount": 900, "category": "rent", "property_id": rp_["id"], "tenancy_id": other["id"], "memo": "E-TRF BLUM CORP", "payer": "E-TRF BLUM CORP"}]))
+assert call("get_portfolio")["plan"]["payer"]["E-TRF BLUM CORP"]["tenancy_id"] == other["id"]
+# the accountant's page
+yr = str(today.year)
+bad(call("make_accountant_link", "1999"))
+lk = ok(call("make_accountant_link", (now - dt.timedelta(days=3)).strftime("%Y"), "Ann, CPA"))["link"]
+as_user(mats)
+for fn, a in (("save_increase", (rt["id"], {}, 1, day(9))), ("log_notice", (rt["id"], day(-1), "mail", 1, day(9))), ("notice_answer", (rt["id"], "accepted")), ("apply_notice", (rt["id"],)),
+              ("log_nudge", (rt["id"], yr + "-01", "x", "copied")), ("save_promise", (rt["id"], yr + "-01", day(2))), ("get_job", (job["id"],)), ("job_add", (job["id"], {"kind": "note", "note": "x"})),
+              ("job_bill", (job["id"], 5)), ("save_split", (snow["id"], "equal", parts)), ("save_date", ({"property_id": rp_["id"], "title": "xx", "day": day(3)},)), ("save_whatif", (rp_["id"], {})),
+              ("landlord_report_photos", (rt["id"], 1, "Kitchen", ["x"]))):
+    bad(call(fn, *a), fn + " on someone else's rental")
+ok(call("end_accountant_link", lk["id"]))
+ok(call("settle_date", k1["id"], moved, True))
+ok(call("drop_split", snow["id"]))
+assert not any(call("get_portfolio")["plan"][x] for x in ("increase", "job", "split", "dates", "links")), "a stranger's portfolio is empty"
+as_user(None)
+bad(call("accountant_view", "nope-nope-nope"))
+v = ok(call("accountant_view", lk["token"]))
+raw = json.dumps(v)
+for secret in ("Zielinska", "nora@", "555 0199", "rita.secret", "Ada Pipes bill", "Nora Zielinska bill", "Shut-off", "token", rt["token"], "Leak under the sink\", \"details"):
+    assert secret not in raw, "the accountant's page must not show " + secret
+assert v["owner"] == "Your landlord" and "Nora Z." in raw and not v["portfolio"]["tasks"]
+rc = [x for e in v["portfolio"]["ledger"] for x in e["receipts"]]
+if rc:
+    f = anvil.server.call("accountant_receipt", lk["token"], rc[0]["id"])
+    assert f.get_bytes().startswith(b"\xff\xd8") and f.name == "receipt.jpg"
+    assert anvil.server.call("accountant_receipt", "demo-books", rc[0]["id"]) is None, "another owner's link"
+ok(call("accountant_view", "demo-books"))
+as_user(rita)
+ok(call("end_accountant_link", lk["id"]))
+as_user(None)
+bad(call("accountant_view", lk["token"]), "an ended link")
+assert not rc or anvil.server.call("accountant_receipt", lk["token"], rc[0]["id"]) is None
+# move-in record: both sign, each side's own name; pictures belong to a room of the report
+as_user(rita)
+rep = ok(call("landlord_report", rt["id"], "move_in", [{"name": "Kitchen", "condition": "Good"}], "Keys: 2", "Rita Example"))
+as_user(None)
+bad(call("tenant_report_photos", rt["token"], rep["seq"], "Attic", ["x"]))
+ok(call("tenant_report_answer", rt["token"], rep["seq"], True, "Fine by me", "Nora", "Nora Zielinska"))
+s = ok(call("tenant_view", rt["token"]))["agreements"]["reports"][0]
+assert s["signed"] == "Rita Example" and s["answer"]["signed"] == "Nora Zielinska" and s["answer"]["note"] == "Fine by me" and [r["name"] for r in s["rooms"]] == ["Kitchen"]
+rec = M["Record"].append(T.tenancies.get_by_id(rt["id"]), "event", "tenant", "Nora", "Photos for the move-in condition report #%d, Kitchen: 2 photos." % rep["seq"], event="report_photos")
+s = ok(call("tenant_view", rt["token"]))["agreements"]["reports"][0]
+assert s["photos"][0]["room"] == "Kitchen"
+assert "555 0100" not in json.dumps(call("tenant_view", rt["token"])) and "increase" not in call("tenant_view", rt["token"]), "the owner's workings stay with the owner"
+as_user(rita)
+ok(call("landlord_new_task", other["id"], "Paint the hall"))
+assert len(T.workings.search(owner=rita)) >= 5
+
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
     as_user(ana)
@@ -520,7 +645,7 @@ if "legal_server" in M:
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept",
           "tenant_view", "tenant_post", "tenant_request", "tenant_confirm",
           "tenant_photo_tickets", "tenant_add_photos", "tenant_report", "tenant_report_answer",
-          "tenant_renewal_answer", "lifetime_status", "lifetime_confirm",}  # the tenant side: the private link is the key
+          "tenant_renewal_answer", "tenant_report_photos", "accountant_view", "accountant_receipt", "lifetime_status", "lifetime_confirm",}  # the tenant side: the private link is the key
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

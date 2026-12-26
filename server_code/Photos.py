@@ -33,7 +33,7 @@ SECRET = "cloudflare_photos"
 TYPES = ["image/jpeg", "image/png", "image/webp"]
 MAX_BYTES = 4 * 1024 * 1024        # after the browser shrinks it, a photo is usually 300-900 KB
 MAX_PER_SEND = 6
-PER_TENANCY_DAY = 60
+PER_TENANCY_DAY = 150   # a move-in record from both sides is up to 6 pictures a room
 TICKET_TTL = 15 * 60
 OFF = "Photos aren't switched on in this app yet."
 DEMO_OFF = "Photos are off in the sample records. Add a real tenancy to attach photos."
@@ -233,7 +233,7 @@ def photo_tickets(tenancy_id, items):
         return C.fail("That tenancy isn't yours.")
     if C.rate_limited("photo_tickets", 60, 3600):
         return C.fail("That's a lot of photos in one hour. Please try again later.")
-    return tickets(t, "landlord", C.name_of(me), items)
+    return tickets(t, "landlord", C.shown_name(me), items)
 
 
 @anvil.server.callable
@@ -261,7 +261,7 @@ def add_task_photos(task_id, photo_ids, note=None):
     rows, err = claim(t, photo_ids)
     if err:
         return C.fail(err)
-    _photo_event(t, k, "landlord", C.name_of(me), rows, note)
+    _photo_event(t, k, "landlord", C.shown_name(me), rows, note)
     return C.ok(task=Tenancy.task_dict(k))
 
 

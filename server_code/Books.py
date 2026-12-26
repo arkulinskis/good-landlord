@@ -92,21 +92,35 @@ def add_receipt(entry_id, file):
     e = _owned(app_tables.ledger, entry_id, me)
     if e is None:
         return C.fail("That entry isn't yours, or it was deleted.")
-    kind = str(getattr(file, "content_type", "") or "").lower()
-    if kind not in RECEIPT_TYPES:
-        return C.fail("A receipt can be a photo (JPEG, PNG, WebP) or a PDF.")
-    size = len(file.get_bytes())
-    if not size or size > MAX_FILE:
-        return C.fail("That file is too big. Up to 4 MB, please.")
-    if len(app_tables.receipts.search(entry=e)) >= PER_ENTRY:
-        return C.fail("Up to %d receipts on one entry." % PER_ENTRY)
-    if len(app_tables.receipts.search(owner=me)) >= MAX_RECEIPTS:
-        return C.fail("Your receipt box is full (%d files)." % MAX_RECEIPTS)
+    problem = check_file(file)
+    if problem:
+        return C.fail(problem)
     if C.rate_limited("add_receipt", 120, 3600):
         return C.fail("That's a lot of receipts in one hour. Please try again later.")
-    r = app_tables.receipts.add_row(owner=me, entry=e, file=file, name=C.text(getattr(file, "name", ""), 80) or "Receipt",
-                                    size=size, created=C.now(), is_demo=bool(e["is_demo"]))
+    r = attach(me, e, file)
+    if isinstance(r, str):
+        return C.fail(r)
     return C.ok(receipt={"id": r.get_id(), "name": r["name"]})
+
+
+def check_file(file):
+    """The message for a file that can't be a receipt, else ""."""
+    if str(getattr(file, "content_type", "") or "").lower() not in RECEIPT_TYPES:
+        return "A receipt can be a photo (JPEG, PNG, WebP) or a PDF."
+    size = len(file.get_bytes())
+    return "" if size and size <= MAX_FILE else "That file is too big. Up to 4 MB, please."
+
+
+def attach(me, e, file):
+    """The new receipt row on a checked file, or the message that says why not."""
+    if not ready():
+        return NOT_READY
+    if len(app_tables.receipts.search(entry=e)) >= PER_ENTRY:
+        return "Up to %d receipts on one entry." % PER_ENTRY
+    if len(app_tables.receipts.search(owner=me)) >= MAX_RECEIPTS:
+        return "Your receipt box is full (%d files)." % MAX_RECEIPTS
+    return app_tables.receipts.add_row(owner=me, entry=e, file=file, name=C.text(getattr(file, "name", ""), 80) or "Receipt",
+                                       size=len(file.get_bytes()), created=C.now(), is_demo=bool(e["is_demo"]))
 
 
 @anvil.server.callable(require_user=True)
@@ -241,10 +255,13 @@ def import_lines(lines, rules=None):
         if err:
             return C.fail("%s: %s" % (C.text(d.get("memo"), 40) or "Line %d" % (i + 1), err))
         reg = _owned(app_tables.regular_costs, d.get("regular_id"), me) if d.get("regular_id") else None
-        checked.append((fields, reg))
-    for f, reg in checked:
+        checked.append((fields, reg, C.text(d.get("payer"), 60)))
+    from . import Planner
+    for f, reg, payer in checked:
         if f["category"] == "rent" and f["tenancy"] is not None:
             Ledger.receive_rent(me, f["tenancy"], f["rent_month"], f["amount"], f["date"], f["memo"])
+            if payer:
+                Planner.learn_payer(me, payer, f["tenancy"])
         else:
             app_tables.ledger.add_row(owner=me, created=C.now(), is_demo=bool(f["property"]["is_demo"]), **f)
         if reg is not None and abs((reg["next_due"] - f["date"]).days) <= 20:
@@ -273,6 +290,8 @@ def forget_rules():
     if ready():
         for r in app_tables.import_rules.search(owner=me):
             r.delete()
+    from . import Planner
+    Planner.forget_payers(me)
     return C.ok()
 
 

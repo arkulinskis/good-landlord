@@ -125,7 +125,7 @@ def save_tenancy(data):
         old_rent = t["rent"] or 0
         t.update(**fields)
         if abs(old_rent - fields["rent"]) >= 0.005:
-            Record.append(t, "event", "landlord", C.name_of(me), "Rent changed from %s to %s a month." % (
+            Record.append(t, "event", "landlord", C.shown_name(me), "Rent changed from %s to %s a month." % (
                 money(old_rent, cur), money(fields["rent"], cur)), event="rent_changed",
                 is_demo=t["is_demo"])
     else:
@@ -160,7 +160,7 @@ def end_tenancy(tenancy_id, end_date=None):
         return C.ok()
     day = C.date(end_date, C.now().date())
     t.update(status="ended", end_date=day)
-    Record.append(t, "event", "landlord", C.name_of(me), "Ended the tenancy on %s. The record stays readable by both "
+    Record.append(t, "event", "landlord", C.shown_name(me), "Ended the tenancy on %s. The record stays readable by both "
                   "sides, and the tenant can still write here." % day.isoformat(), event="ended", is_demo=t["is_demo"])
     return C.ok()
 
@@ -179,7 +179,7 @@ def reopen_tenancy(tenancy_id):
         if locked:
             return locked
     t.update(status="active", end_date=None)
-    Record.append(t, "event", "landlord", C.name_of(me), "Reopened the tenancy.", event="reopened", is_demo=t["is_demo"])
+    Record.append(t, "event", "landlord", C.shown_name(me), "Reopened the tenancy.", event="reopened", is_demo=t["is_demo"])
     return C.ok()
 
 
@@ -194,6 +194,8 @@ def delete_tenancy(tenancy_id):
             or len(app_tables.ledger.search(tenancy=t)):
         return C.fail("This record has been used, so it's kept for good. You can end the tenancy instead.")
     Photos.drop_pending(t)
+    from . import Planner
+    Planner.drop(me, tenancy=t)
     for m in app_tables.messages.search(tenancy=t):
         m.delete()
     t.delete()
@@ -207,7 +209,7 @@ def reset_link(tenancy_id):
     if t is None:
         return C.fail("That tenancy isn't yours.")
     t["token"] = new_token()
-    Record.append(t, "event", "landlord", C.name_of(me), "Made a new private link for the tenant. The old link no "
+    Record.append(t, "event", "landlord", C.shown_name(me), "Made a new private link for the tenant. The old link no "
                   "longer works.", event="link_reset", is_demo=t["is_demo"])
     return C.ok(token=t["token"])
 
@@ -219,7 +221,7 @@ def get_tenancy(tenancy_id):
     t = _owned(app_tables.tenancies, tenancy_id, me)
     if t is None:
         return C.fail("That tenancy isn't yours, or it doesn't exist.")
-    from . import Portfolio
+    from . import Planner, Portfolio
     entries = Record.entries(t)
     if entries:
         t["landlord_seen"] = entries[-1]["seq"]
@@ -229,8 +231,9 @@ def get_tenancy(tenancy_id):
     return C.ok(tenancy=Portfolio.tenancy_dict(t), property={"id": p.get_id(), "name": p["name"], "address": p["address"] or ""},
                 entries=[Record.entry_dict(e, by_msg.get(e.get_id())) for e in entries], tasks=tasks, seal=Record.verify(t),
                 photos_on=Photos.allowed(t),
-                prefs=Portfolio.prefs_of(me), landlord_name=C.name_of(me),
-                rent_payments=rent_payments(t), agreements=Agreements.summary(entries))
+                prefs=Portfolio.prefs_of(me), landlord_name=C.shown_name(me),
+                rent_payments=rent_payments(t), agreements=Agreements.summary(entries, by_msg),
+                increase=Planner.data_of(me, "increase", t.get_id()))
 
 
 def rent_payments(t):
@@ -249,7 +252,7 @@ def landlord_post(tenancy_id, body):
         return C.fail("Write a message first.")
     if C.rate_limited("landlord_post", 120, 3600):
         return C.fail("That's a lot of messages in one hour. Please slow down a little.")
-    r = Record.append(t, "message", "landlord", C.name_of(me), body, is_demo=t["is_demo"])
+    r = Record.append(t, "message", "landlord", C.shown_name(me), body, is_demo=t["is_demo"])
     t["landlord_seen"] = r["seq"]
     return C.ok(entry=Record.entry_dict(r))
 
@@ -278,7 +281,7 @@ def landlord_new_task(tenancy_id, title, details="", category="other", priority=
     photos, err = Photos.claim(t, photo_ids)
     if err:
         return C.fail(err)
-    task = create_task(t, "landlord", C.name_of(me), f["title"], f["details"], f["category"], f["priority"],
+    task = create_task(t, "landlord", C.shown_name(me), f["title"], f["details"], f["category"], f["priority"],
                        photos=photos)
     task["acknowledged_at"] = task["requested_at"]
     return C.ok(task=task_dict(task))
@@ -324,7 +327,7 @@ def set_task_status(task_id, status, scheduled_for=None, note=None, cost=None):
         body += " for %s" % day.isoformat()
     body += "." + ("\n" + note if note else "")
     t = k["tenancy"]
-    Record.append(t, "event", "landlord", C.name_of(me), body, task=k, event=status, is_demo=t["is_demo"], when=when)
+    Record.append(t, "event", "landlord", C.shown_name(me), body, task=k, event=status, is_demo=t["is_demo"], when=when)
     if status == "done":
         amount = C.num(cost, 0, 1e8, None)
         if amount:
@@ -333,9 +336,13 @@ def set_task_status(task_id, status, scheduled_for=None, note=None, cost=None):
 
 
 def _record_cost(me, k, amount):
-    """A finished repair's cost goes into the ledger as a claimable repair (one entry per task)."""
+    """A finished repair's cost goes into the ledger as a claimable repair. Bills added on the job (Planner.job_bill) are
+    already there: then the typed total is only used when it is the one line there is."""
+    rows = list(app_tables.ledger.search(task=k))
+    if len(rows) > 1:
+        return
     k["cost"] = round(amount, 2)
-    e = app_tables.ledger.get(task=k)
+    e = rows[0] if rows else None
     if e is None:
         app_tables.ledger.add_row(owner=me, property=k["property"], tenancy=k["tenancy"], task=k, kind="expense",
                                   category="repairs", amount=round(amount, 2), date=C.now().date(),

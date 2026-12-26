@@ -1,5 +1,57 @@
 allow_embedding: false
 db_schema:
+  accountant_links:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: year
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: who
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: ended_at
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: last_opened
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: opens
+      type: number
+    - admin_ui:
+        order: 8
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Accountant links
   app_settings:
     client: none
     columns:
@@ -148,6 +200,65 @@ db_schema:
     indexes: []
     server: full
     title: Import rules
+  key_dates:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: property
+      target: properties
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: tenancy
+      target: tenancies
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: day
+      type: date
+    - admin_ui:
+        order: 6
+        width: 200
+      name: every
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Key dates
   ledger:
     client: none
     columns:
@@ -997,6 +1108,66 @@ db_schema:
     indexes: []
     server: full
     title: Users
+  workings:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: ref
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: data
+      type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: property
+      target: properties
+      type: link_single
+    - admin_ui:
+        order: 5
+        width: 200
+      name: tenancy
+      target: tenancies
+      type: link_single
+    - admin_ui:
+        order: 6
+        width: 200
+      name: task
+      target: tasks
+      type: link_single
+    - admin_ui:
+        order: 7
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Workings
 metadata:
   description: Track rent, expenses, mortgage and long-term profit for your rentals, and give tenants a private, tamper-evident
     record of messages and repairs.
@@ -1006,7 +1177,7 @@ name: Good Landlord
 native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
     <script src="_/theme/legal-kit.js?v=f9f051a523"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/goodlandlord.json and run seo.py, not here) -->
     <link rel="canonical" href="https://goodlandlord.arvioffice.com/">
@@ -1071,6 +1242,8 @@ native_deps:
     <script src="_/theme/gl-photos.js?v=8ed9e03123"></script>
     <script defer src="_/theme/gl-nd.js?v=4c0a40b7c9"></script>
     <script defer src="_/theme/gl-books.js?v=fe1a603823"></script>
+    <script defer src="_/theme/gl-ocr.js?v=3a8a3ab229"></script>
+    <script src="_/theme/gl-doc.js?v=e3324acb0b"></script>
 package_name: Good_Landlord
 runtime_options:
   client_version: '3'

@@ -12,6 +12,7 @@ Every demo row is flagged is_demo=True; rows created later under a demo property
 import datetime as dt
 import random
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -20,12 +21,12 @@ from . import Record
 DEMO_LANDLORD = ("Maya Chen", "maya.demo@example.com")
 PUBLIC_TOKENS = ["demo-upstairs", "demo-garden", "demo-harbour", "demo-willow"]
 # Children before parents.
-DEMO_TABLES = ["messages", "receipts", "regular_costs", "ledger", "tasks", "tenancies", "mortgages", "properties"]
+DEMO_TABLES = ["workings", "key_dates", "accountant_links", "messages", "receipts", "regular_costs", "ledger", "tasks", "tenancies", "mortgages", "properties"]
 
 
 def _tables():
-    from . import Books
-    return [n for n in DEMO_TABLES if Books.ready() or n not in Books.TABLES]
+    from . import Books, Planner
+    return [n for n in DEMO_TABLES if (Books.ready() or n not in Books.TABLES) and (Planner.ready() or n not in Planner.TABLES)]
 
 
 def state():
@@ -34,7 +35,37 @@ def state():
 
 def ensure_loaded():
     if state() == "never":
-        load()
+        _once("never", load)
+    elif state() == "loaded" and C.get_setting("demo_round", 1) < 2:
+        _once("loaded", _add_round2)
+
+
+def _once(expected, fn):
+    """Two people can open the app for the first time at the same moment: only one of them may load the demo."""
+    try:
+        _in_one_step(expected, fn)
+    except tables.TransactionConflict:
+        pass  # the other visitor's demo is there
+
+
+@tables.in_transaction
+def _in_one_step(expected, fn):
+    if state() == expected and (expected == "never" or C.get_setting("demo_round", 1) < 2):
+        fn()
+
+
+def _add_round2():
+    """A public demo loaded before the dates, job notes and accountant's page existed gets them added; nothing is removed."""
+    from . import Accountant, Planner
+    u = app_tables.users.get(email=DEMO_LANDLORD[1])
+    if u is None or not Planner.ready():
+        return
+    names = dict((p["name"], p["key"]) for p in PROPERTIES)
+    props = dict((names[p["name"]], p) for p in app_tables.properties.search(owner=u, is_demo=True) if p["name"] in names)
+    if len(props) == len(PROPERTIES):
+        Planner.demo(u, props, None, C.now().date())
+    Accountant.demo(u)
+    C.set_setting("demo_round", 2)
 
 
 def load():
@@ -44,6 +75,10 @@ def load():
     u.update(display_name=name, is_demo=True, signed_up=C.now() - dt.timedelta(days=400),
              prefs={"currency": "CAD", "region": "ca", "compounding": "semiannual"})
     build_portfolio(u, name, tokens=PUBLIC_TOKENS)
+    from . import Accountant, Planner
+    Accountant.demo(u)
+    if Planner.ready():
+        C.set_setting("demo_round", 2)
     C.set_setting("demo", "loaded")
     return counts()
 
@@ -207,6 +242,8 @@ def build_portfolio(owner, owner_name, tokens=None):
     if story_now > now:
         story_now -= dt.timedelta(days=1)
     _stories(owner, owner_name, tens, story_now)
+    from . import Planner
+    Planner.demo(owner, props, tens, today)
 
 
 def _month_name(y, m):

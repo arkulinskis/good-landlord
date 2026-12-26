@@ -47,11 +47,11 @@ def tenant_view(token, mark_seen=True):
                  "due_day": int(t["due_day"] or 1), "deposit": t["deposit"] or 0, "start_date": C.iso(t["start_date"]),
                  "end_date": C.iso(t["end_date"]), "status": t["status"], "demo": bool(t["is_demo"])},
         property={"name": p["name"], "address": p["address"] or "", "door": p["door"] or "red"},
-        landlord_name=C.name_of(owner), currency=Portfolio.prefs_of(owner)["currency"],
+        landlord_name=C.shown_name(owner), currency=Portfolio.prefs_of(owner)["currency"], region=Portfolio.prefs_of(owner)["region"],
         entries=[Record.entry_dict(e, by_msg.get(e.get_id())) for e in entries],
         tasks=[_task(k, by_task) for k in app_tables.tasks.search(tables.order_by("number", ascending=False), tenancy=t)],
         rent_payments=Tenancy.rent_payments(t), stats=Tenancy.response_stats(owner), seal=Record.verify(t),
-        photos_on=Photos.allowed(t), agreements=Agreements.summary(entries))
+        photos_on=Photos.allowed(t), agreements=Agreements.summary(entries, by_msg))
 
 
 def _task(k, pmap=None):

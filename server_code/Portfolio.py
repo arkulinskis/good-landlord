@@ -8,7 +8,7 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import Books, DemoData, Ledger, Lifetime
+from . import Books, DemoData, Ledger, Lifetime, Planner
 
 FREE_UNITS = 1  # without lifetime access (lifetime_config.py says so on the offer)
 KINDS = ["house", "duplex", "triplex", "condo", "apartment", "townhouse", "cottage", "other"]
@@ -81,7 +81,7 @@ def get_portfolio():
     by_task = Photos.maps(owner=me)[0]
     tasks = [Tenancy.task_dict(t, by_task) for t in app_tables.tasks.search(tables.order_by("requested_at", ascending=False), owner=me)]
     receipts = Books.receipt_map(me)
-    return {"books": Books.overview(me), "units_used": units_used(me),
+    return {"books": Books.overview(me), "plan": Planner.overview(me), "units_used": units_used(me),
             "prefs": prefs_of(me), "categories": Ledger.CATEGORIES,
             "properties": [property_dict(p) for p in props],
             "mortgages": [mortgage_dict(m) for m in app_tables.mortgages.search(tables.order_by("start_date"), owner=me)],
@@ -199,6 +199,7 @@ def delete_property(property_id):
         Books.drop_receipts(e)
         e.delete()
     Books.drop_property(r)
+    Planner.drop(me, prop=r)
     for m in app_tables.mortgages.search(property=r):
         m.delete()
     r.delete()
@@ -275,7 +276,7 @@ def load_sample():
         return C.fail("The sample is already in your account.")
     if C.rate_limited("load_sample", 5, 3600):
         return C.fail("Please wait a little before loading the sample again.")
-    DemoData.build_portfolio(me, C.name_of(me))
+    DemoData.build_portfolio(me, C.shown_name(me))
     return C.ok()
 
 

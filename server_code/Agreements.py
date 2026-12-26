@@ -12,6 +12,8 @@ Events and body shapes (first line is what the thread shows in bold; the rest sh
   renewal_offer                      "Lease renewal offer: ..." + readable lines + "Terms: rent 1850.00 · from 2027-02-01 · until 2028-01-31"
   renewal_accepted / renewal_talk    "Accepts the lease renewal offer #15." / "Would like to talk about the lease renewal offer #15."
   renewal_applied                    "New lease terms from offer #15 are in place: ..."
+  report_photos                      "Photos for the move-in condition report #12, Kitchen: 3 photos." (sealed with the pictures; either side)
+A report or an answer can end with the line "Signed: <full name>": the name that person typed on their own device.
 Either side can write a report; only the other side answers it, once. Offers come from the landlord; the tenant answers;
 the landlord applies an accepted offer (rent + lease end change on the tenancy).
 """
@@ -31,6 +33,8 @@ ANSWER_EVENTS = ("report_agreed", "report_disputed")
 RENEWAL_EVENTS = ("renewal_offer", "renewal_accepted", "renewal_talk", "renewal_applied")
 SEP = " — "
 _REF = re.compile(r"#(\d+)")
+_PLACE = re.compile(r"^Photos for the (?:move-in|move-out) condition report #(\d+), (.+): \d+ photos?\.$")
+SIGNED = "Signed: "
 
 
 # ------------------------------------------------------------------------------------------------ reading entries back
@@ -60,6 +64,17 @@ def parse_report(body):
     return rooms, note
 
 
+def _signed(text):
+    """(the text without its signature line, the name)"""
+    keep, name = [], ""
+    for line in (text or "").split("\n"):
+        if line.startswith(SIGNED):
+            name = line[len(SIGNED):].strip()
+        else:
+            keep.append(line)
+    return "\n".join(keep).strip(), name
+
+
 def parse_terms(body):
     for line in (body or "").split("\n"):
         if line.startswith("Terms: "):
@@ -87,8 +102,9 @@ def _changes(move_in, move_out):
     return out
 
 
-def summary(entries):
-    """{reports: [...newest first], renewal: the latest offer with its answer, or None} from Record rows."""
+def summary(entries, photos=None):
+    """{reports: [...newest first], renewal: the latest offer with its answer, or None} from Record rows.
+    photos: {entry id: [photo views]} (Photos.maps()[1]); then every report carries photos: [{room, by, author_kind, created, photos}]."""
     reports, by_seq, renewal = [], {}, None
     for e in entries:
         ev, body = e["event"] or "", e["body"] or ""
@@ -98,14 +114,20 @@ def summary(entries):
             r = {"seq": e["seq"], "kind": kind, "label": KINDS[kind], "author_kind": e["author_kind"],
                  "author_name": e["author_name"] or "", "created": C.iso(e["created"]), "rooms": rooms, "note": note,
                  "counts": {c: len([x for x in rooms if x["condition"] == c]) for c in CONDITIONS},
-                 "answer": None, "changes": []}
+                 "answer": None, "changes": [], "signed": _signed(body)[1], "photos": []}
             reports.append(r)
             by_seq[e["seq"]] = r
         elif ev in ANSWER_EVENTS:
             r = by_seq.get(_ref(body))
             if r is not None and r["answer"] is None and e["author_kind"] != r["author_kind"]:
-                r["answer"] = {"agree": ev == "report_agreed", "note": _rest(body), "by": e["author_name"] or "",
+                r["answer"] = {"agree": ev == "report_agreed", "note": _signed(_rest(body))[0], "signed": _signed(_rest(body))[1], "by": e["author_name"] or "",
                                "author_kind": e["author_kind"], "created": C.iso(e["created"]), "seq": e["seq"]}
+        elif ev == "report_photos":
+            m = _PLACE.match(body.split("\n")[0])
+            r = by_seq.get(int(m.group(1))) if m else None
+            if m and r is not None:
+                r["photos"].append({"room": m.group(2), "by": e["author_name"] or "", "author_kind": e["author_kind"], "created": C.iso(e["created"]),
+                                    "photos": (photos or {}).get(e.get_id(), [])})
         elif ev == "renewal_offer":
             terms = parse_terms(body) or {}
             lines = body.split("\n")
@@ -154,13 +176,15 @@ def _clean_rooms(rooms):
     return out, None
 
 
-def report_body(kind, rooms, note=""):
+def report_body(kind, rooms, note="", signed=""):
     counts = [(len([r for r in rooms if r["condition"] == c]), c.lower()) for c in CONDITIONS]
     parts = ", ".join("%d %s" % (n, c) for n, c in counts if n)
     head = "%s condition report: %s checked (%s)." % (KINDS[kind], _plural(len(rooms), "room"), parts)
     lines = [head] + ["%s: %s%s" % (r["name"], r["condition"], (SEP + r["note"]) if r["note"] else "") for r in rooms]
     if note:
         lines.append("General note: " + note)
+    if signed:
+        lines.append(SIGNED + signed)
     return "\n".join(lines)
 
 
@@ -168,7 +192,7 @@ def _plural(n, word):
     return "%d %s%s" % (n, word, "" if n == 1 else "s")
 
 
-def write_report(t, author_kind, author_name, kind, rooms, note=""):
+def write_report(t, author_kind, author_name, kind, rooms, note="", signed=""):
     if kind not in KINDS:
         return C.fail("Choose move-in or move-out.")
     rooms, err = _clean_rooms(rooms)
@@ -177,12 +201,34 @@ def write_report(t, author_kind, author_name, kind, rooms, note=""):
     note = C.text(note, 600)
     if C.rate_limited("condition_report", 20, 3600):
         return C.fail("That's a lot of reports in one hour. Please try again later.")
-    m = Record.append(t, "event", author_kind, author_name, report_body(kind, rooms, note), event="report_" + kind,
+    m = Record.append(t, "event", author_kind, author_name, report_body(kind, rooms, note, C.text(signed, 80)), event="report_" + kind,
                       is_demo=t["is_demo"])
     return C.ok(seq=m["seq"])
 
 
-def answer_report(t, author_kind, author_name, seq, agree, note=""):
+def report_photos(t, author_kind, author_name, seq, room, photo_ids):
+    """Pictures of one room, sealed into the record under a report. Both sides can add theirs, each from their own device."""
+    rep = next((r for r in summary(Record.entries(t))["reports"] if r["seq"] == int(C.num(seq, 0, 1e9, 0))), None)
+    if rep is None:
+        return C.fail("That report isn't in this record.")
+    names = dict((r["name"].lower(), r["name"]) for r in rep["rooms"])
+    room = names.get(C.text(room, 40).lower())
+    if room is None:
+        return C.fail("Choose a room from the report.")
+    if C.rate_limited("report_photos", 60, 3600):
+        return C.fail("That's a lot of photos in one hour. Please try again later.")
+    if not photo_ids:
+        return C.fail("Choose a photo first.")
+    from . import Photos
+    rows, err = Photos.claim(t, photo_ids)
+    if err:
+        return C.fail(err)
+    m = Record.append(t, "event", author_kind, author_name, "Photos for the %s condition report #%d, %s: %s." % (
+        rep["label"].lower(), rep["seq"], room, _plural(len(rows), "photo")), event="report_photos", is_demo=t["is_demo"], photos=rows)
+    return C.ok(seq=m["seq"])
+
+
+def answer_report(t, author_kind, author_name, seq, agree, note="", signed=""):
     entries = Record.entries(t)
     rep = next((r for r in summary(entries)["reports"] if r["seq"] == int(C.num(seq, 0, 1e9, 0))), None)
     if rep is None:
@@ -196,7 +242,9 @@ def answer_report(t, author_kind, author_name, seq, agree, note=""):
         return C.fail("Say what isn't right, so it's on record.")
     body = ("Agrees with" if agree else "Doesn't agree with") + " the %s condition report #%d." % (rep["label"].lower(), rep["seq"])
     if note:
-        body += "\n" + note
+        body += "\n" + _signed(note)[0]
+    if C.text(signed, 80):
+        body += "\n" + SIGNED + C.text(signed, 80)
     Record.append(t, "event", author_kind, author_name, body, event="report_agreed" if agree else "report_disputed",
                   is_demo=t["is_demo"])
     return C.ok()
@@ -214,20 +262,28 @@ def _day(d):
 
 # ------------------------------------------------------------------------------------------------ callables: landlord
 @anvil.server.callable(require_user=True)
-def landlord_report(tenancy_id, kind, rooms, note=""):
+def landlord_report(tenancy_id, kind, rooms, note="", signed=""):
     """The landlord writes a move-in or move-out condition report into the record."""
     me, t = _owned_tenancy(tenancy_id)
     if t is None:
         return C.fail("That tenancy isn't yours.")
-    return write_report(t, "landlord", C.name_of(me), kind, rooms, note)
+    return write_report(t, "landlord", C.shown_name(me), kind, rooms, note, signed)
 
 
 @anvil.server.callable(require_user=True)
-def landlord_report_answer(tenancy_id, seq, agree, note=""):
+def landlord_report_photos(tenancy_id, seq, room, photo_ids):
     me, t = _owned_tenancy(tenancy_id)
     if t is None:
         return C.fail("That tenancy isn't yours.")
-    return answer_report(t, "landlord", C.name_of(me), seq, bool(agree), note)
+    return report_photos(t, "landlord", C.shown_name(me), seq, room, photo_ids)
+
+
+@anvil.server.callable(require_user=True)
+def landlord_report_answer(tenancy_id, seq, agree, note="", signed=""):
+    me, t = _owned_tenancy(tenancy_id)
+    if t is None:
+        return C.fail("That tenancy isn't yours.")
+    return answer_report(t, "landlord", C.shown_name(me), seq, bool(agree), note, signed)
 
 
 @anvil.server.callable(require_user=True)
@@ -268,7 +324,7 @@ def send_renewal(tenancy_id, rent, start, until=None, note=""):
         lines.append("Note: " + note)
     lines.append("Terms: rent %.2f · was %.2f · from %s · until %s" % (new_rent, old, start_d.isoformat(),
                                                                     until_d.isoformat() if until_d else "open-ended"))
-    m = Record.append(t, "event", "landlord", C.name_of(me), "\n".join(lines), event="renewal_offer", is_demo=t["is_demo"])
+    m = Record.append(t, "event", "landlord", C.shown_name(me), "\n".join(lines), event="renewal_offer", is_demo=t["is_demo"])
     return C.ok(seq=m["seq"])
 
 
@@ -290,7 +346,7 @@ def apply_renewal(tenancy_id, seq):
     t.update(rent=r["rent"], end_date=until_d)
     if t["status"] == "ended":
         t.update(status="active")
-    Record.append(t, "event", "landlord", C.name_of(me), "New lease terms from offer #%d are in place: %s a month from %s, %s." % (
+    Record.append(t, "event", "landlord", C.shown_name(me), "New lease terms from offer #%d are in place: %s a month from %s, %s." % (
         r["seq"], money(r["rent"], cur), _day(C.date(r["from"]) or C.now().date()),
         ("lease until " + _day(until_d)) if until_d else "open-ended lease"), event="renewal_applied", is_demo=t["is_demo"])
     return C.ok()
@@ -308,22 +364,30 @@ def _tname(t, name):
 
 
 @anvil.server.callable
-def tenant_report(token, kind, rooms, note="", name=None):
+def tenant_report(token, kind, rooms, note="", name=None, signed=""):
     """The tenant writes a condition report from their private link (the link is the key)."""
     t = _tenancy(token)
     if t is None:
         return C.fail("This link doesn't work any more. Ask your landlord for the new one.")
-    return write_report(t, "tenant", _tname(t, name), kind, rooms, note)
+    return write_report(t, "tenant", _tname(t, name), kind, rooms, note, signed)
 
 
 @anvil.server.callable
-def tenant_report_answer(token, seq, agree, note="", name=None):
+def tenant_report_photos(token, seq, room, photo_ids, name=None):
+    t = _tenancy(token)
+    if t is None:
+        return C.fail("This link doesn't work any more. Ask your landlord for the new one.")
+    return report_photos(t, "tenant", _tname(t, name), seq, room, photo_ids)
+
+
+@anvil.server.callable
+def tenant_report_answer(token, seq, agree, note="", name=None, signed=""):
     t = _tenancy(token)
     if t is None:
         return C.fail("This link doesn't work any more. Ask your landlord for the new one.")
     if C.rate_limited("report_answer", 30, 3600):
         return C.fail("Please try again a little later.")
-    return answer_report(t, "tenant", _tname(t, name), seq, bool(agree), note)
+    return answer_report(t, "tenant", _tname(t, name), seq, bool(agree), note, signed)
 
 
 @anvil.server.callable

@@ -15,7 +15,8 @@ import anvil.js
 import anvil.server
 from anvil.js import window
 
-from . import state
+from . import nudge as nudge_words
+from . import state, tal
 
 _d: dict = {"data": None}
 
@@ -53,6 +54,7 @@ EV_ICON = {"opened": "seal", "requested": "wrench", "acknowledged": "check", "sc
            "rent_paid": "receipt", "rent_removed": "receipt", "rent_changed": "coins", "ended": "key",
            "reopened_tenancy": "key", "link_reset": "link", "photos": "camera",
            "report_move_in": "book", "report_move_out": "book", "report_agreed": "check", "report_disputed": "chat",
+           "report_photos": "camera", "notice_given": "calendar",
            "renewal_offer": "calendar", "renewal_accepted": "heart", "renewal_talk": "chat", "renewal_applied": "key"}
 
 
@@ -185,6 +187,30 @@ def unit_ok(new_property=True, property_id=None):
     return d.get("units_used", 0) < 1 or lifetime.gate("More than one rental unit", was_free=True)
 
 
+def plan():
+    """The landlord's own workings (server Planner.overview): increase, nudge, job, rule, split, payer, whatif by id, dates and links as lists."""
+    p = (_d["data"] or {}).get("plan")
+    return p if p else dict({"ready": False, "dates": [], "links": []}, **dict((k, {}) for k in ("increase", "nudge", "job", "rule", "split", "payer", "whatif")))
+
+
+def region():
+    return ((_d["data"] or {}).get("prefs") or {}).get("region") or "ca"
+
+
+def nudge_state(t, s, ym_text):
+    """May a reminder about this month's rent be offered now? (nudge.py: from day two, not before an agreed day, not twice in three days)"""
+    return nudge_words.state_of(s, (plan()["nudge"].get(t["id"]) or {}).get(ym_text), today(), days_between)
+
+
+def nudge_note(st):
+    """What to say when none is offered: 'Agreed: 4 Jan', 'Reminded yesterday', or ''."""
+    if st["say"] == "agreed":
+        return "Agreed: " + fmt_date(st["promise"]["date"], "dm")
+    if st["say"] == "reminded":
+        return "Reminded " + ("today" if st["ago"] == 0 else "yesterday" if st["ago"] == 1 else "%d days ago" % st["ago"])
+    return ""
+
+
 def books():
     return (_d["data"] or {}).get("books") or {"ready": False, "regular": [], "rules": []}
 
@@ -231,11 +257,42 @@ def regular_ideas():
 
 
 # ---------------------------------------------------------------- leases (Tenants -> Leases, Home's street)
-NOTICE_DAYS = 60   # the usual notice for a renewal; the texts tell people to check their own lease and rules
+NOTICE_DAYS = 60   # outside Québec: a common notice for a renewal; the texts tell people to check their own lease and rules
+
+
+def _qc_state(t, out, now, end):
+    """Québec: the notice has a window (tal.py) and a lease that gets none renews by itself at the same rent."""
+    inc = plan()["increase"].get(t["id"]) or {}
+    n, a = inc.get("notice"), inc.get("answer") or {}
+    if n and not inc.get("applied") and (not end or n["start"] > end[:10]):
+        out["notice"] = n
+        start = fmt_date(n["start"], "dm")
+        if a.get("what") in ("accepted", "none"):
+            out.update(state="plan" if n["start"] > now else "act", text="New rent from " + start if n["start"] > now else "Put the new rent in place")
+        elif a.get("what") == "refused":
+            by = tal.reply_by(tal.day(a["on"])).isoformat()
+            out.update(state="act" if by >= now else "set", text="Refused: Tribunal by " + fmt_date(by, "dm") if by >= now else "Same rent: the notice was refused")
+        elif a.get("what") == "leaving":
+            out.update(state="act", text="Leaving at the end")
+        else:
+            by = tal.reply_by(tal.day(n["given"])).isoformat()
+            out.update(state="wait" if by >= now else "act", text="Answer due by " + fmt_date(by, "dm") if by >= now else "No answer: note it")
+        return out
+    if not end or end < now:
+        return None
+    w = tal.window_state(tal.lease_kind(tal.day(t.get("start_date")), tal.day(end)), tal.day(add_days(end, 1)), tal.day(now))
+    out["by"], out["open"] = w["to"].isoformat(), w["from"].isoformat()
+    if w["state"] == "open":
+        out.update(state="act" if w["days"] <= 21 else "plan", text="Notice window open")
+    elif w["state"] == "early":
+        out.update(state="set", text="Until " + month_name(end[:7], True) + " " + end[:4])
+    else:
+        out.update(state="set", text="Renews " + fmt_date(add_days(end, 1), "dm") + " at the same rent", closed=True)
+    return out
 
 
 def lease_state(t):
-    """Where one lease stands: {state, text, end, by, offer}.
+    """Where one lease stands: {state, text, end, by, offer} (+ open, notice, closed in Québec).
     state: act (notice date or end date has passed, or they want to talk) | plan (ends within 120 days, or an accepted offer to
     put in place) | wait (offer sent) | set (nothing to do for now) | open (no end date)."""
     now, end, rn = today(), (t.get("end_date") or "")[:10], t.get("renewal") or {}
@@ -246,6 +303,8 @@ def lease_state(t):
         out["offer"] = rn
         out.update({"sent": {"state": "wait", "text": "Offer sent"}, "talk": {"state": "act", "text": "Wants to talk"},
                     "accepted": {"state": "plan", "text": "Accepted"}}[st])
+    elif region() == "qc" and _qc_state(t, out, now, end):
+        pass
     elif not end:
         out.update(state="open", text="Month to month")
     elif left < 0:
@@ -289,10 +348,66 @@ def lease_building(p):
         if s["offer"]:
             note += " \u00b7 offer: " + money(s["offer"]["rent"]) + (" from " + fmt_date(s["offer"]["from"]) if s["offer"].get("from") else "")
         elif s["end"] and s["state"] in ("plan", "set"):
-            note += " \u00b7 send the offer by " + fmt_date(s["by"])
+            note += " \u00b7 " + ("notice by " if region() == "qc" else "send the offer by ") + fmt_date(s["by"])
         r.update(state="lease_" + s["state"], text=s["text"], left=0, repairs=0, unread=0, repair="", urgent=False, lease=True, note=note,
-                 can_plan=not (s["offer"] and s["offer"]["status"] in ("sent", "accepted")))
+                 can_plan=not (s["offer"] and s["offer"]["status"] in ("sent", "accepted")) and not s.get("notice"))
     return b
+
+
+DATE_KINDS = [("insurance", "Insurance"), ("inspection", "Inspection"), ("safety", "Alarms and safety"), ("permit", "Permit or licence"), ("other", "Something else")]
+DATE_ICON = {"insurance": "shield", "inspection": "search", "safety": "bell", "permit": "book", "other": "calendar", "notice": "send", "lease": "key", "mortgage": "percent",
+             "job": "wrench", "rent": "receipt"}
+
+
+def radar(days=550):
+    """Everything with a date, for all doors, soonest first: [{day, kind, title, where, go, id, every, late, span}].
+    Leases and mortgages come from what is already there; insurance, inspections and the like are the owner's own (plan()["dates"])."""
+    out, now = [], today()
+    last = add_days(now, days)
+
+    def add(day, kind, title, where_, go, **more):
+        if day and day <= last:
+            out.append(dict({"day": day, "kind": kind, "title": title, "where": where_, "go": go, "late": day < now, "id": None, "every": 0}, **more))
+    for t in (_d["data"] or {}).get("tenancies", []):
+        p = prop(t["property_id"])
+        if t["status"] != "active" or not p or p.get("archived"):
+            continue
+        place = t["property_name"] + (", " + t["unit"] if t.get("unit") else "")
+        who, s, go = first_name(t["tenant_name"]), lease_state(t), "#tenancy/" + str(window.encodeURIComponent(t["id"]))
+        n = s.get("notice")
+        if region() == "qc":
+            go = "#increase/" + str(window.encodeURIComponent(t["id"]))
+        if n:
+            inc = plan()["increase"][t["id"]]
+            if not inc.get("answer"):
+                add(tal.reply_by(tal.day(n["given"])).isoformat(), "notice", who + "'s answer is due", place, go)
+            elif inc["answer"]["what"] == "refused":
+                add(tal.reply_by(tal.day(inc["answer"]["on"])).isoformat(), "notice", "Last day to ask the Tribunal", place, go)
+            elif inc["answer"]["what"] in ("accepted", "none"):
+                add(n["start"], "lease", "New rent starts: " + money(n["new"]), place, go)
+        elif s["offer"]:
+            add(s["offer"].get("from"), "lease", "New terms start", place, "#tenancy/" + str(window.encodeURIComponent(t["id"])))
+        elif s["end"]:
+            if s.get("open") and s["by"] >= now:
+                add(max(s["open"], now), "notice", "Rent notice for " + who, place, go, span=s["by"])
+            elif not s.get("open") and s["by"] and s["end"] >= now:
+                add(s["by"], "notice", "Send " + who + "'s renewal offer", place, go)
+        if s["end"]:
+            add(s["end"], "lease", who + "'s lease ends", place, go)
+    for m in (_d["data"] or {}).get("mortgages", []):
+        p = prop(m["property_id"])
+        if p and not p.get("archived"):
+            for v in vm("mortgagesVM", p["id"]):
+                if v["id"] == m["id"] and v["balance"] > 0 and v["renews"] >= now:
+                    add(v["renews"], "mortgage", "Mortgage renews" + (", " + m["lender"] if m.get("lender") else ""), p["name"], "#deal/" + str(window.encodeURIComponent(p["id"])) + "/mortgage")
+    for k in (_d["data"] or {}).get("tasks", []):
+        if k["status"] == "scheduled" and k.get("scheduled_for") and k["scheduled_for"][:10] >= now:
+            add(k["scheduled_for"][:10], "job", k["title"], k["where"], "#tenancy/" + str(window.encodeURIComponent(k["tenancy_id"])))
+    for x in plan()["dates"]:
+        p = prop(x["property_id"])
+        if p and not p.get("archived"):
+            add(x["day"], x["kind"], x["title"], p["name"], "", id=x["id"], every=x["every"], note=x["note"])
+    return sorted(out, key=lambda e: e["day"])
 
 
 # ---------------------------------------------------------------- the cutaway building (Components/Building)
@@ -434,7 +549,11 @@ def first_name(name):
 
 def num(text):
     """A typed amount ('$1,200.50') as a float (0 when empty)."""
-    s = "".join(ch for ch in str(text or "") if ch.isdigit() or ch in ".-")
+    s = "".join(ch for ch in str(text or "") if ch.isdigit() or ch in ".,-")
+    head, comma, cents = s.rpartition(",")
+    if comma and 1 <= len(cents) <= 2 and cents.isdigit() and "," not in head:
+        s = head.replace(".", "") + "." + cents  # "163,81" and "1.234,56": the French decimal comma
+    s = s.replace(",", "")
     try:
         return float(s) if s not in ("", "-", ".") else 0.0
     except ValueError:
@@ -449,6 +568,28 @@ def copy(text):
     except Exception:
         ok = False
     state.toast("Link copied" if ok else "Select the link and copy it.", "ok" if ok else None)
+
+
+def copy_text(text, said="Copied"):
+    """Any text to the clipboard; True when it worked."""
+    ok = False
+    try:
+        ok = bool(window.GLDoc.copy(text))
+    except Exception:
+        ok = False
+    state.toast(said if ok else "Select the text and copy it.", "ok" if ok else None)
+    return ok
+
+
+def esc(text):
+    """Safe inside innerHTML and attributes."""
+    return str(text if text is not None else "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def page_link(name, *args):
+    """The full address of a page (for links people share)."""
+    from . import router
+    return str(window.location.origin) + str(window.location.pathname) + router.href(name, *args)
 
 
 def tenant_link(token):

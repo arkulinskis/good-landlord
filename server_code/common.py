@@ -11,7 +11,7 @@ import re
 
 import anvil.server
 import anvil.users
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 
 
 def now():
@@ -77,12 +77,19 @@ def name_of(user):
     return user["display_name"] or (user["email"] or "Someone").split("@")[0].capitalize()
 
 
+def shown_name(user, fallback="Your landlord"):
+    """The name other people see (tenant's page, sealed record, accountant's page): never taken from the email address."""
+    return (user["display_name"] if user is not None else None) or fallback
+
+
 def row_by_id(table, row_id):
     """get_by_id that returns None for a missing or malformed id (ids come from the browser)."""
     if not isinstance(row_id, str) or not row_id:
         return None
     try:
         return table.get_by_id(row_id)
+    except TransactionConflict:
+        raise  # inside a transaction Anvil has to see it, so it can try the whole step again
     except Exception:
         return None
 
@@ -119,8 +126,10 @@ def num(value, lo=None, hi=None, default=None):
     if isinstance(value, bool):
         return default
     if isinstance(value, str):
-        value = value.replace(",", "").replace("$", "").replace("%", "")
-        value = "".join(value.split())  # "1 200" (space as thousands separator, also no-break spaces)
+        value = "".join(value.replace("$", "").replace("%", "").split())  # "1 200" (space as thousands separator, also no-break spaces)
+        if re.match(r"^-?[\d.]*\d,\d{1,2}$", value):
+            value = value.replace(".", "").replace(",", ".")  # "163,81" and "1.234,56": the French decimal comma
+        value = value.replace(",", "")
         if not value:
             return default
     try:

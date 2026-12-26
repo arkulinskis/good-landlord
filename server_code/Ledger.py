@@ -128,7 +128,14 @@ def update_entry(entry_id, data):
     if err:
         return C.fail(err)
     r.update(**fields)
+    sync_cost(r["task"])
     return C.ok(entry=entry_dict(r))
+
+
+def sync_cost(task):
+    """A repair's cost is the sum of its bills in the ledger (one job can have several)."""
+    if task is not None:
+        task["cost"] = round(sum(e["amount"] or 0 for e in app_tables.ledger.search(task=task)), 2) or None
 
 
 @anvil.server.callable(require_user=True)
@@ -139,12 +146,15 @@ def delete_entry(entry_id):
         return C.ok()
     t = r["tenancy"]
     if r["category"] == "rent" and t is not None and r["rent_month"]:
-        Record.append(t, "event", "landlord", C.name_of(me),
+        Record.append(t, "event", "landlord", C.shown_name(me),
                       "Removed the rent record for %s." % month_label(r["rent_month"]), event="rent_removed",
                       is_demo=t["is_demo"])
-    from . import Books
+    from . import Books, Planner
+    task = r["task"]
     Books.drop_receipts(r)
+    Planner.drop(me, entry_id=r.get_id())
     r.delete()
+    sync_cost(task)
     return C.ok()
 
 
@@ -186,7 +196,7 @@ def receive_rent(me, t, ym, amount, day, memo=None):
                                   created=C.now(), is_demo=bool(t["is_demo"]))
     from . import Portfolio
     cur = Portfolio.prefs_of(me)["currency"]
-    Record.append(t, "event", "landlord", C.name_of(me),
+    Record.append(t, "event", "landlord", C.shown_name(me),
                   "Rent for %s received: %s (paid %s).%s" % (
                       month_label(ym), money(amount, cur), day.isoformat(),
                       " %s of %s so far." % (money(total, cur), money(rent, cur)) if total < rent - 0.005 else ""),
