@@ -1105,6 +1105,12 @@ db_schema:
       client_hidden: false
       name: prefs
       type: simpleObject
+    - admin_ui:
+        order: 15
+        width: 200
+      client_hidden: true
+      name: remembered_logins
+      type: simpleObject
     indexes: []
     server: full
     title: Users
